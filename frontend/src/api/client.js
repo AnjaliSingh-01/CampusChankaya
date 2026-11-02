@@ -18,10 +18,22 @@ const client = {
       delete headers['Content-Type'];
     }
 
-    const res = await fetch(`${API_BASE_URL}${endpoint}`, {
-      ...options,
-      headers,
-    });
+    let res;
+    try {
+      res = await fetch(`${API_BASE_URL}${endpoint}`, {
+        ...options,
+        headers,
+      });
+    } catch (networkErr) {
+      const error = new Error(`Cannot connect to backend API server at ${API_BASE_URL}. Ensure Spring Boot is running on port 8080.`);
+      error.response = {
+        status: 0,
+        data: {
+          message: `Cannot connect to backend API server (${API_BASE_URL}). Please verify your connection.`
+        }
+      };
+      throw error;
+    }
 
     if (res.status === 401 && window.location.pathname !== '/login') {
       localStorage.removeItem('token');

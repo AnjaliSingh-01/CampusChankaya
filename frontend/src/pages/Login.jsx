@@ -258,8 +258,8 @@ export const Login = ({ defaultTab = 'login' }) => {
           otpInputRefs.current[0].focus();
         }
       }, 100);
-    } catch (err) {
-      const msg = err.response?.data?.message || 'Failed to dispatch verification email. Please check your email and try again.';
+      const fieldError = err.response?.data?.fieldErrors ? Object.values(err.response.data.fieldErrors)[0] : null;
+      const msg = err.response?.data?.message || fieldError || err.message || 'Failed to dispatch verification email. Please check your email and try again.';
       setError(msg);
       if (msg.includes('already exists')) {
         setErrorAction({

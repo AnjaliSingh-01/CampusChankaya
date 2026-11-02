@@ -55,24 +55,7 @@ public class DataInitializer implements CommandLineRunner {
                     .build();
             studentProfileRepository.save(profile);
 
-            // 1b. Primary Student User (anjalimalik)
-            User userOwner = User.builder()
-                    .fullName("Anjali Malik")
-                    .email("anjalimalik.7056408607.12@gmail.com")
-                    .passwordHash(defaultPassword)
-                    .role(Role.STUDENT)
-                    .build();
-            User savedOwner = userRepository.save(userOwner);
-
-            StudentProfile ownerProfile = StudentProfile.builder()
-                    .user(savedOwner)
-                    .cgpa(9.1)
-                    .branch("Computer Science & Engineering")
-                    .verifiedSkills(new ArrayList<>())
-                    .build();
-            studentProfileRepository.save(ownerProfile);
-
-            // 1c. Alias student@campuschanakya.edu
+            // 1b. Alias student@campuschanakya.edu
             User chanakyaStudent = User.builder()
                     .fullName("Campus Candidate")
                     .email("student@campuschanakya.edu")

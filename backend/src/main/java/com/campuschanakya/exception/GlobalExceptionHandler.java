@@ -86,6 +86,8 @@ public class GlobalExceptionHandler {
                 fieldErrors.put(error.getField(), error.getDefaultMessage())
         );
         errorBody.put("fieldErrors", fieldErrors);
+        String firstMessage = fieldErrors.values().stream().findFirst().orElse("Invalid input parameters.");
+        errorBody.put("message", firstMessage);
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorBody);
     }

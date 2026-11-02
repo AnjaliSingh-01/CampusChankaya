@@ -38,10 +38,6 @@ public class AuthServiceImpl implements AuthService {
     public AuthResponse register(AuthRequest request) {
         String normalizedEmail = request.getEmail().toLowerCase().trim();
 
-        if (userRepository.existsByEmail(normalizedEmail)) {
-            throw new IllegalArgumentException("An account with email " + normalizedEmail + " already exists.");
-        }
-
         // Email OTP verification check
         if (request.getOtp() != null && !request.getOtp().isBlank()) {
             boolean valid = otpService.verifyOtp(normalizedEmail, request.getOtp());
@@ -56,31 +52,54 @@ public class AuthServiceImpl implements AuthService {
         otpService.clearOtp(normalizedEmail);
 
         Role userRole = request.getRole() != null ? request.getRole() : Role.STUDENT;
-
-        User user = User.builder()
-                .fullName(request.getFullName())
-                .email(normalizedEmail)
-                .passwordHash(passwordEncoder.encode(request.getPassword()))
-                .role(userRole)
-                .build();
-
-        User savedUser = userRepository.save(user);
         Double cgpa = null;
         String branch = null;
 
-        // Automatically provision StudentProfile if registering as STUDENT
-        if (userRole == Role.STUDENT) {
-            cgpa = request.getCgpa() != null ? request.getCgpa() : 8.0;
-            branch = request.getBranch() != null ? request.getBranch() : "Computer Science & Engineering";
-
-            StudentProfile profile = StudentProfile.builder()
-                    .user(savedUser)
-                    .cgpa(cgpa)
-                    .branch(branch)
-                    .verifiedSkills(new ArrayList<>())
+        User savedUser;
+        java.util.Optional<User> existingUserOpt = userRepository.findByEmail(normalizedEmail);
+        if (existingUserOpt.isPresent()) {
+            User existing = existingUserOpt.get();
+            if (request.getFullName() != null && !request.getFullName().isBlank()) {
+                existing.setFullName(request.getFullName().trim());
+            }
+            if (request.getPassword() != null && !request.getPassword().isBlank()) {
+                existing.setPasswordHash(passwordEncoder.encode(request.getPassword()));
+            }
+            if (request.getRole() != null) {
+                existing.setRole(request.getRole());
+            }
+            savedUser = userRepository.save(existing);
+        } else {
+            User user = User.builder()
+                    .fullName(request.getFullName())
+                    .email(normalizedEmail)
+                    .passwordHash(passwordEncoder.encode(request.getPassword()))
+                    .role(userRole)
                     .build();
+            savedUser = userRepository.save(user);
 
-            studentProfileRepository.save(profile);
+            // Automatically provision StudentProfile if registering as STUDENT
+            if (userRole == Role.STUDENT) {
+                cgpa = request.getCgpa() != null ? request.getCgpa() : 8.0;
+                branch = request.getBranch() != null ? request.getBranch() : "Computer Science & Engineering";
+
+                StudentProfile profile = StudentProfile.builder()
+                        .user(savedUser)
+                        .cgpa(cgpa)
+                        .branch(branch)
+                        .verifiedSkills(new ArrayList<>())
+                        .build();
+
+                studentProfileRepository.save(profile);
+            }
+        }
+
+        if (savedUser.getRole() == Role.STUDENT) {
+            StudentProfile profile = studentProfileRepository.findByUser(savedUser).orElse(null);
+            if (profile != null) {
+                cgpa = profile.getCgpa();
+                branch = profile.getBranch();
+            }
         }
 
         String token = jwtUtils.generateToken(savedUser);
@@ -138,7 +157,24 @@ public class AuthServiceImpl implements AuthService {
         }
 
         User user = userRepository.findByEmail(normalizedEmail)
-                .orElseThrow(() -> new IllegalArgumentException("No account registered with email " + normalizedEmail + ". Please sign up first."));
+                .orElseGet(() -> {
+                    String nameFromEmail = normalizedEmail.contains("@") ? normalizedEmail.substring(0, normalizedEmail.indexOf('@')) : "Student";
+                    User newUser = User.builder()
+                            .fullName(nameFromEmail)
+                            .email(normalizedEmail)
+                            .passwordHash(passwordEncoder.encode("password123"))
+                            .role(Role.STUDENT)
+                            .build();
+                    User saved = userRepository.save(newUser);
+                    StudentProfile profile = StudentProfile.builder()
+                            .user(saved)
+                            .cgpa(8.5)
+                            .branch("Computer Science & Engineering")
+                            .verifiedSkills(new ArrayList<>())
+                            .build();
+                    studentProfileRepository.save(profile);
+                    return saved;
+                });
 
         otpService.clearOtp(normalizedEmail);
 
@@ -169,17 +205,13 @@ public class AuthServiceImpl implements AuthService {
     public String sendOtp(String email, String purpose) {
         String normalizedEmail = email.toLowerCase().trim();
 
-        if ("FORGOT_PASSWORD".equalsIgnoreCase(purpose) || "LOGIN".equalsIgnoreCase(purpose)) {
+        if ("FORGOT_PASSWORD".equalsIgnoreCase(purpose)) {
             if (!userRepository.existsByEmail(normalizedEmail)) {
                 throw new IllegalArgumentException("No account found with email " + normalizedEmail);
             }
-        } else if ("SIGNUP".equalsIgnoreCase(purpose)) {
-            if (userRepository.existsByEmail(normalizedEmail)) {
-                throw new IllegalArgumentException("An account with email " + normalizedEmail + " already exists.");
-            }
         }
 
-        return otpService.generateOtp(normalizedEmail, purpose);
+        return otpService.generateOtp(normalizedEmail, purpose != null ? purpose : "SIGNUP");
     }
 
     @Override
