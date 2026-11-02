@@ -89,14 +89,15 @@ const JobMarketplaceSection = ({ user, profile, appliedJobs, onApplyJob }) => {
   const [coverNote, setCoverNote] = useState('');
   const [applying, setApplying] = useState(false);
 
-  const studentCgpa = parseFloat(profile?.cgpa || user?.cgpa || 8.8);
-  const verifiedSkills = profile?.verifiedSkills || ['Java Core', 'Spring Boot', 'Data Structures & Algorithms', 'React.js'];
+  const studentCgpa = parseFloat(profile?.cgpa || user?.cgpa || 0);
+  const verifiedSkills = profile?.verifiedSkills || [];
 
   const calculateAtsScore = (job) => {
-    let score = 70;
+    if (studentCgpa === 0 && verifiedSkills.length === 0) return 0;
+    let score = 50;
     // CGPA bonus
     if (studentCgpa >= job.minCgpa) {
-      score += Math.min(15, Math.round((studentCgpa - job.minCgpa) * 10));
+      score += Math.min(20, Math.round((studentCgpa - job.minCgpa) * 10));
     } else {
       score -= 20;
     }
@@ -105,8 +106,8 @@ const JobMarketplaceSection = ({ user, profile, appliedJobs, onApplyJob }) => {
       verifiedSkills.some(v => v.toLowerCase().includes(req.toLowerCase()) || req.toLowerCase().includes(v.toLowerCase()))
     ).length;
 
-    score += Math.round((matched / Math.max(1, job.requiredSkills.length)) * 15);
-    return Math.min(98, Math.max(50, score));
+    score += Math.round((matched / Math.max(1, job.requiredSkills.length)) * 30);
+    return Math.min(100, Math.max(0, score));
   };
 
   const handleOpenApply = (job) => {

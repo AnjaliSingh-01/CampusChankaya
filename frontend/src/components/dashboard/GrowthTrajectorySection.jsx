@@ -53,6 +53,43 @@ const GrowthTrajectorySection = ({ user, profile }) => {
     fetchGrowthTrajectory();
   }, []);
 
+  const defaultEmptyData = {
+    overallPlacementReadiness: 0,
+    placementTierStatus: 'NOT_EVALUATED',
+    activeStreakDays: 0,
+    totalProblemsSolved: 0,
+    verifiedBadgesCount: 0,
+    averageScore: 0.0,
+    monthlyReadinessTrajectory: [],
+    skillRadarBreakdown: [
+      { subject: 'OOP & Architecture', score: 0, fullMark: 100 },
+      { subject: 'Data Structures', score: 0, fullMark: 100 },
+      { subject: 'Backend Systems', score: 0, fullMark: 100 },
+      { subject: 'Frontend UI/UX', score: 0, fullMark: 100 },
+      { subject: 'Concurrency & Invariants', score: 0, fullMark: 100 },
+      { subject: 'System Design', score: 0, fullMark: 100 },
+    ],
+    assessmentVelocity: [],
+    activityHeatmap: Array.from({ length: 30 }, (_, i) => ({
+      day: `Day -${30 - i}`,
+      intensity: 0,
+      commitsOrTests: 0
+    })),
+    tierProbabilities: {
+      'Tier-3 Enterprise': 0,
+      'Tier-2 Tech Specialist': 0,
+      'Tier-1 Product Companies': 0,
+      'Super Dream / FAANG': 0
+    },
+    milestones: [
+      { title: 'Academic Profile & CGPA Setup', status: 'PENDING', date: 'Action Needed', badge: '0.0' },
+      { title: 'First Proctored Skill Assessment', status: 'PENDING', date: 'Not Started', badge: '0 Tests' },
+      { title: '3+ Gold Verified Skill Badges', status: 'PENDING', date: '0 / 3 Badges', badge: '0 Badges' },
+      { title: 'ATS Resume 80+ Compliance', status: 'PENDING', date: '0% ATS', badge: 'Pending' },
+      { title: 'Tier-1 Placement Drive Shortlisting', status: 'PENDING', date: 'Locked', badge: 'Requirement Not Met' },
+    ]
+  };
+
   const fetchGrowthTrajectory = async () => {
     setLoading(true);
     try {
@@ -61,108 +98,14 @@ const GrowthTrajectorySection = ({ user, profile }) => {
         setTrajectoryData(res.data);
       }
     } catch (e) {
-      // Fallback robust dataset
-      setTrajectoryData({
-        overallPlacementReadiness: 94,
-        placementTierStatus: 'TIER_1_SUPER_DREAM',
-        activeStreakDays: 28,
-        totalProblemsSolved: 148,
-        verifiedBadgesCount: 5,
-        averageScore: 92.4,
-        monthlyReadinessTrajectory: [
-          { month: 'May', readiness: 48, peerAverage: 45, testsTaken: 2 },
-          { month: 'Jun', readiness: 62, peerAverage: 53, testsTaken: 4 },
-          { month: 'Jul', readiness: 74, peerAverage: 62, testsTaken: 5 },
-          { month: 'Aug', readiness: 83, peerAverage: 70, testsTaken: 7 },
-          { month: 'Sep', readiness: 89, peerAverage: 76, testsTaken: 9 },
-          { month: 'Oct', readiness: 94, peerAverage: 81, testsTaken: 12 },
-        ],
-        skillRadarBreakdown: [
-          { subject: 'OOP & Architecture', score: 95, fullMark: 100 },
-          { subject: 'Data Structures', score: 88, fullMark: 100 },
-          { subject: 'Backend Systems', score: 94, fullMark: 100 },
-          { subject: 'Frontend UI/UX', score: 86, fullMark: 100 },
-          { subject: 'Concurrency & Invariants', score: 92, fullMark: 100 },
-          { subject: 'System Design', score: 82, fullMark: 100 },
-        ],
-        assessmentVelocity: [
-          { test: 'Java Core Viva', score: 94, cutoff: 75, date: 'Oct 04' },
-          { test: 'Spring Security', score: 96, cutoff: 75, date: 'Oct 11' },
-          { test: 'DSA Binary Search', score: 88, cutoff: 75, date: 'Oct 16' },
-          { test: 'React Concurrent', score: 90, cutoff: 75, date: 'Oct 21' },
-          { test: 'Multi-Threaded CAS', score: 92, cutoff: 75, date: 'Oct 24' },
-        ],
-        activityHeatmap: Array.from({ length: 30 }, (_, i) => ({
-          day: `Day -${30 - i}`,
-          intensity: (i % 7 === 0 || i % 5 === 0) ? 3 : (i % 2 === 0) ? 2 : 1,
-          commitsOrTests: (i % 3) + 3
-        })),
-        tierProbabilities: {
-          'Tier-3 Enterprise': 100,
-          'Tier-2 Tech Specialist': 98,
-          'Tier-1 Product Companies': 92,
-          'Super Dream / FAANG': 84
-        },
-        milestones: [
-          { title: 'Foundational OOP & Code Invariants', status: 'COMPLETED', date: 'Aug 2026', badge: 'Mastered' },
-          { title: '3+ Gold Verified Skill Badges', status: 'COMPLETED', date: 'Sep 2026', badge: 'Earned' },
-          { title: 'AI Mock Viva 90+ Score', status: 'COMPLETED', date: 'Oct 2026', badge: '96/100' },
-          { title: 'ATS Resume 90+ Score Compliance', status: 'COMPLETED', date: 'Oct 2026', badge: 'Optimized' },
-          { title: 'Tier-1 Placement Drive Shortlisting', status: 'IN_PROGRESS', date: 'Nov 2026', badge: 'Active' },
-        ]
-      });
+      console.warn('Real growth trajectory fetch notice:', e);
+      setTrajectoryData(defaultEmptyData);
     } finally {
       setLoading(false);
     }
   };
 
-  const data = trajectoryData || {
-    overallPlacementReadiness: 94,
-    activeStreakDays: 28,
-    totalProblemsSolved: 148,
-    averageScore: 92.4,
-    monthlyReadinessTrajectory: [
-      { month: 'May', readiness: 48, peerAverage: 45, testsTaken: 2 },
-      { month: 'Jun', readiness: 62, peerAverage: 53, testsTaken: 4 },
-      { month: 'Jul', readiness: 74, peerAverage: 62, testsTaken: 5 },
-      { month: 'Aug', readiness: 83, peerAverage: 70, testsTaken: 7 },
-      { month: 'Sep', readiness: 89, peerAverage: 76, testsTaken: 9 },
-      { month: 'Oct', readiness: 94, peerAverage: 81, testsTaken: 12 },
-    ],
-    skillRadarBreakdown: [
-      { subject: 'OOP & Architecture', score: 95, fullMark: 100 },
-      { subject: 'Data Structures', score: 88, fullMark: 100 },
-      { subject: 'Backend Systems', score: 94, fullMark: 100 },
-      { subject: 'Frontend UI/UX', score: 86, fullMark: 100 },
-      { subject: 'Concurrency & Invariants', score: 92, fullMark: 100 },
-      { subject: 'System Design', score: 82, fullMark: 100 },
-    ],
-    assessmentVelocity: [
-      { test: 'Java Core Viva', score: 94, cutoff: 75, date: 'Oct 04' },
-      { test: 'Spring Security', score: 96, cutoff: 75, date: 'Oct 11' },
-      { test: 'DSA Binary Search', score: 88, cutoff: 75, date: 'Oct 16' },
-      { test: 'React Concurrent', score: 90, cutoff: 75, date: 'Oct 21' },
-      { test: 'Multi-Threaded CAS', score: 92, cutoff: 75, date: 'Oct 24' },
-    ],
-    activityHeatmap: Array.from({ length: 30 }, (_, i) => ({
-      day: `Day -${30 - i}`,
-      intensity: (i % 7 === 0 || i % 5 === 0) ? 3 : (i % 2 === 0) ? 2 : 1,
-      commitsOrTests: (i % 3) + 3
-    })),
-    tierProbabilities: {
-      'Tier-3 Enterprise': 100,
-      'Tier-2 Tech Specialist': 98,
-      'Tier-1 Product Companies': 92,
-      'Super Dream / FAANG': 84
-    },
-    milestones: [
-      { title: 'Foundational OOP & Code Invariants', status: 'COMPLETED', date: 'Aug 2026', badge: 'Mastered' },
-      { title: '3+ Gold Verified Skill Badges', status: 'COMPLETED', date: 'Sep 2026', badge: 'Earned' },
-      { title: 'AI Mock Viva 90+ Score', status: 'COMPLETED', date: 'Oct 2026', badge: '96/100' },
-      { title: 'ATS Resume 90+ Score Compliance', status: 'COMPLETED', date: 'Oct 2026', badge: 'Optimized' },
-      { title: 'Tier-1 Placement Drive Shortlisting', status: 'IN_PROGRESS', date: 'Nov 2026', badge: 'Active' },
-    ]
-  };
+  const data = trajectoryData || defaultEmptyData;
 
   // Helper calculations for Area Chart
   const svgW = 600;
@@ -174,37 +117,39 @@ const GrowthTrajectorySection = ({ user, profile }) => {
   const plotW = svgW - padL - padR;
   const plotH = svgH - padT - padB;
 
-  const pointsCount = data.monthlyReadinessTrajectory.length;
-  const getX = (index) => padL + (index / (pointsCount - 1)) * plotW;
+  const pointsCount = (data.monthlyReadinessTrajectory || []).length;
+  const getX = (index) => pointsCount > 1 ? padL + (index / (pointsCount - 1)) * plotW : padL + plotW / 2;
   const getY = (score) => padT + plotH - (score / 100) * plotH;
 
-  const candidatePoints = data.monthlyReadinessTrajectory.map((pt, idx) => ({
+  const candidatePoints = (data.monthlyReadinessTrajectory || []).map((pt, idx) => ({
     x: getX(idx),
     y: getY(pt.readiness),
     ...pt
   }));
 
-  const peerPoints = data.monthlyReadinessTrajectory.map((pt, idx) => ({
+  const peerPoints = (data.monthlyReadinessTrajectory || []).map((pt, idx) => ({
     x: getX(idx),
-    y: getY(pt.peerAverage),
+    y: getY(pt.peerAverage || 65),
     ...pt
   }));
 
-  const candidatePath = candidatePoints.reduce((acc, pt, idx) => {
-    return idx === 0 ? `M ${pt.x} ${pt.y}` : `${acc} L ${pt.x} ${pt.y}`;
-  }, '');
+  const candidatePath = candidatePoints.length > 0
+    ? candidatePoints.reduce((acc, pt, idx) => (idx === 0 ? `M ${pt.x} ${pt.y}` : `${acc} L ${pt.x} ${pt.y}`), '')
+    : '';
 
-  const areaPath = `${candidatePath} L ${candidatePoints[candidatePoints.length - 1].x} ${padT + plotH} L ${candidatePoints[0].x} ${padT + plotH} Z`;
+  const areaPath = candidatePoints.length > 0
+    ? `${candidatePath} L ${candidatePoints[candidatePoints.length - 1].x} ${padT + plotH} L ${candidatePoints[0].x} ${padT + plotH} Z`
+    : '';
 
-  const peerPath = peerPoints.reduce((acc, pt, idx) => {
-    return idx === 0 ? `M ${pt.x} ${pt.y}` : `${acc} L ${pt.x} ${pt.y}`;
-  }, '');
+  const peerPath = peerPoints.length > 0
+    ? peerPoints.reduce((acc, pt, idx) => (idx === 0 ? `M ${pt.x} ${pt.y}` : `${acc} L ${pt.x} ${pt.y}`), '')
+    : '';
 
   // Helper calculations for 6-Axis Radar Chart
   const radarRadius = 85;
   const radarCenter = 120;
-  const radarAxes = data.skillRadarBreakdown;
-  const totalAxes = radarAxes.length;
+  const radarAxes = data.skillRadarBreakdown || [];
+  const totalAxes = Math.max(1, radarAxes.length);
 
   const getRadarCoords = (index, value) => {
     const angle = (Math.PI * 2 / totalAxes) * index - Math.PI / 2;
@@ -423,6 +368,12 @@ const GrowthTrajectorySection = ({ user, profile }) => {
                   />
                 </g>
               ))}
+
+              {candidatePoints.length === 0 && (
+                <text x={svgW / 2} y={svgH / 2} textAnchor="middle" fontSize="12" fill="#94a3b8" fontWeight="600">
+                  No assessments recorded yet. Complete your first proctored test to plot your trajectory curve.
+                </text>
+              )}
             </svg>
 
             {/* Active Hover Tooltip */}
@@ -558,13 +509,20 @@ const GrowthTrajectorySection = ({ user, profile }) => {
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">Passing benchmark cutoff is fixed at 75%.</p>
             </div>
-            <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-              100% Pass Rate
+            <span className="text-xs font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+              {data.assessmentVelocity && data.assessmentVelocity.length > 0
+                ? `${Math.round((data.assessmentVelocity.filter(t => t.score >= (t.cutoff || 75)).length / data.assessmentVelocity.length) * 100)}% Pass Rate`
+                : '0% Pass Rate'}
             </span>
           </div>
 
           <div className="space-y-3 pt-1">
-            {data.assessmentVelocity.map((test, idx) => (
+            {(!data.assessmentVelocity || data.assessmentVelocity.length === 0) ? (
+              <div className="text-center py-6 text-slate-500 text-xs bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+                0 assessments completed yet. Take an assessment in the Skill Arena or AI Mock Viva to see your velocity.
+              </div>
+            ) : (
+              data.assessmentVelocity.map((test, idx) => (
               <div key={idx} className="space-y-1">
                 <div className="flex items-center justify-between text-xs">
                   <div className="flex items-center gap-2">
@@ -582,10 +540,9 @@ const GrowthTrajectorySection = ({ user, profile }) => {
                     style={{ width: `${test.score}%` }}
                   />
                   {/* Cutoff marker tick */}
-                  <div className="absolute top-0 bottom-0 left-[75%] w-0.5 bg-slate-400" />
                 </div>
               </div>
-            ))}
+            )))}
           </div>
         </div>
 

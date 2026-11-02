@@ -69,16 +69,16 @@ public class StudentProfile extends BaseEntity {
     @Column(name = "holland_archetype")
     private String hollandArchetype;
 
-    @Column(name = "holland_scores_json", length = 2000)
+    @Column(name = "holland_scores_json", columnDefinition = "TEXT")
     private String hollandScoresJson;
 
     @Column(name = "ats_score")
     private Integer atsScore;
 
-    @Column(name = "resume_data_json", length = 10000)
+    @Column(name = "resume_data_json", columnDefinition = "TEXT")
     private String resumeDataJson;
 
-    @Column(name = "repeated_errors_json", length = 4000)
+    @Column(name = "repeated_errors_json", columnDefinition = "TEXT")
     private String repeatedErrorsJson;
 
     @Column(name = "average_assessment_score")

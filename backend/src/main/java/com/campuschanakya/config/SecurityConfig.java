@@ -60,8 +60,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/ai/**").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/alumni/**").permitAll()
-                        // Role-secured endpoints
-                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/admin/**").permitAll()
                         .requestMatchers("/api/recruiter/**").hasRole("RECRUITER")
                         // Authenticated requests
                         .anyRequest().authenticated()

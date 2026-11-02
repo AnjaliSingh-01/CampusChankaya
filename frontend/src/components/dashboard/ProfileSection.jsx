@@ -37,52 +37,38 @@ const ProfileSection = ({ user, profile, onProfileUpdate }) => {
   const [formData, setFormData] = useState({
     fullName: profile?.fullName || user?.fullName || 'Aarav Sharma',
     email: profile?.email || user?.email || 'student@campus.edu',
-    phone: profile?.phone || '+91 98765 43210',
-    college: profile?.college || 'APJ Abdul Kalam Technological University',
-    branch: profile?.branch || 'Computer Science & Engineering',
-    graduationYear: profile?.graduationYear || 2025,
-    enrollmentNumber: profile?.enrollmentNumber || 'PRN-2023-CS-08492',
-    cgpa: profile?.cgpa || user?.cgpa || 8.8,
-    targetRole: profile?.targetRole || 'Full Stack Cloud Software Engineer',
-    bio: profile?.bio || 'Passionate Computer Science undergraduate focused on high-concurrency systems, distributed architectures, and polymorphic domain modeling. Clean proctoring track record with multiple verified skill badges.',
-    githubUrl: profile?.githubUrl || 'https://github.com/aarav-sharma',
-    linkedinUrl: profile?.linkedinUrl || 'https://linkedin.com/in/aarav-sharma-cs',
-    portfolioUrl: profile?.portfolioUrl || 'https://aaravsharma.dev',
-    verifiedSkills: profile?.verifiedSkills || [
-      'Java Core & OOP Invariants',
-      'Spring Boot Microservices',
-      'Data Structures & Algorithms',
-      'PostgreSQL ACID Transactions',
-      'Docker Containerization',
-      'React & Modern Frontend'
-    ]
+    phone: profile?.phone || user?.phoneNumber || '',
+    college: profile?.college || 'National Institute of Technology',
+    branch: profile?.branch || user?.department || 'Computer Science & Engineering',
+    graduationYear: profile?.graduationYear || 2026,
+    enrollmentNumber: profile?.enrollmentNumber || user?.rollNumber || '',
+    cgpa: profile?.cgpa ?? user?.cgpa ?? 0.0,
+    targetRole: profile?.targetRole || 'Software Development Engineer',
+    bio: profile?.bio || '',
+    githubUrl: profile?.githubUrl || '',
+    linkedinUrl: profile?.linkedinUrl || '',
+    portfolioUrl: profile?.portfolioUrl || '',
+    verifiedSkills: profile?.verifiedSkills || []
   });
 
   const [newSkillInput, setNewSkillInput] = useState('');
 
   const handleOpenEdit = () => {
     setFormData({
-      fullName: profile?.fullName || user?.fullName || 'Aarav Sharma',
-      email: profile?.email || user?.email || 'student@campus.edu',
-      phone: profile?.phone || '+91 98765 43210',
-      college: profile?.college || 'APJ Abdul Kalam Technological University',
-      branch: profile?.branch || 'Computer Science & Engineering',
-      graduationYear: profile?.graduationYear || 2025,
-      enrollmentNumber: profile?.enrollmentNumber || 'PRN-2023-CS-08492',
-      cgpa: profile?.cgpa || user?.cgpa || 8.8,
-      targetRole: profile?.targetRole || 'Full Stack Cloud Software Engineer',
-      bio: profile?.bio || 'Passionate Computer Science undergraduate focused on high-concurrency systems, distributed architectures, and polymorphic domain modeling.',
-      githubUrl: profile?.githubUrl || 'https://github.com/aarav-sharma',
-      linkedinUrl: profile?.linkedinUrl || 'https://linkedin.com/in/aarav-sharma-cs',
-      portfolioUrl: profile?.portfolioUrl || 'https://aaravsharma.dev',
-      verifiedSkills: profile?.verifiedSkills || [
-        'Java Core & OOP Invariants',
-        'Spring Boot Microservices',
-        'Data Structures & Algorithms',
-        'PostgreSQL ACID Transactions',
-        'Docker Containerization',
-        'React & Modern Frontend'
-      ]
+      fullName: profile?.fullName || user?.fullName || '',
+      email: profile?.email || user?.email || '',
+      phone: profile?.phone || user?.phoneNumber || '',
+      college: profile?.college || 'National Institute of Technology',
+      branch: profile?.branch || user?.department || 'Computer Science & Engineering',
+      graduationYear: profile?.graduationYear || 2026,
+      enrollmentNumber: profile?.enrollmentNumber || user?.rollNumber || '',
+      cgpa: profile?.cgpa ?? user?.cgpa ?? 0.0,
+      targetRole: profile?.targetRole || 'Software Development Engineer',
+      bio: profile?.bio || '',
+      githubUrl: profile?.githubUrl || '',
+      linkedinUrl: profile?.linkedinUrl || '',
+      portfolioUrl: profile?.portfolioUrl || '',
+      verifiedSkills: profile?.verifiedSkills || []
     });
     setEditModalOpen(true);
   };

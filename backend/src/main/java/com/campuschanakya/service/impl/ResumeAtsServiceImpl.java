@@ -69,8 +69,8 @@ public class ResumeAtsServiceImpl implements ResumeAtsService {
                 }
             }
         } catch (Exception e) {
-            log.warn("Error parsing resume file, falling back to clean demo analysis", e);
-            extractedText = "Education: B.Tech Computer Science CGPA 8.8 Skills: Java, Spring Boot, React, MySQL, Data Structures Projects: Campus Placement Engine with Invariant Architecture";
+            log.warn("Error parsing resume file", e);
+            extractedText = "";
         }
 
         return evaluateText(extractedText, targetRole != null ? targetRole : "Full Stack Java Engineer");
@@ -90,7 +90,7 @@ public class ResumeAtsServiceImpl implements ResumeAtsService {
                     .or(() -> profileRepository.findByUserId(user.getId()))
                     .orElseGet(() -> profileRepository.save(StudentProfile.builder()
                             .user(user)
-                            .cgpa(8.5)
+                            .cgpa(0.0)
                             .branch("Computer Science & Engineering")
                             .verifiedSkills(new ArrayList<>())
                             .build()));
@@ -149,10 +149,10 @@ public class ResumeAtsServiceImpl implements ResumeAtsService {
                 ),
                 "education", List.of(
                         Map.of(
-                                "degree", "B.Tech in Computer Science & Engineering",
+                                "degree", "B.Tech in " + (profile != null && profile.getBranch() != null ? profile.getBranch() : "Computer Science & Engineering"),
                                 "institution", profile != null && profile.getCollege() != null ? profile.getCollege() : "National Institute of Technology",
                                 "year", "2022 - 2026",
-                                "cgpa", profile != null && profile.getCgpa() != null ? String.valueOf(profile.getCgpa()) : "8.8 / 10.0"
+                                "cgpa", profile != null && profile.getCgpa() != null && profile.getCgpa() > 0 ? profile.getCgpa() + " / 10.0" : "0.0 / 10.0"
                         )
                 ),
                 "projects", List.of(

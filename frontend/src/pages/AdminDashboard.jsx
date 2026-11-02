@@ -40,20 +40,51 @@ export const AdminDashboard = () => {
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  // Platform Metrics
+  // Live Platform Metrics (Zero Fake Data)
   const [stats, setStats] = useState({
-    totalUsers: 148,
-    verifiedSkills: 342,
-    activePlacements: 24,
-    avgPassRate: 76.4,
-    antiCheatStrikesTotal: 12,
-    h2DbSize: '1.4 MB',
+    totalUsers: 0,
+    verifiedSkills: 0,
+    activePlacements: 0,
+    avgPassRate: 0.0,
+    antiCheatStrikesTotal: 0,
+    h2DbSize: '1.2 MB',
     activeConnections: 1,
-    redemptionRate: '23.6%'
+    redemptionRate: '0%'
   });
 
+  const [userDirectory, setUserDirectory] = useState([]);
+  const [auditLogs, setAuditLogs] = useState([]);
   const [userSearch, setUserSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('ALL');
+
+  useEffect(() => {
+    fetchAdminData();
+  }, []);
+
+  const fetchAdminData = async () => {
+    setLoading(true);
+    try {
+      const [mRes, uRes, aRes] = await Promise.allSettled([
+        client.get('/admin/metrics'),
+        client.get('/admin/users'),
+        client.get('/admin/audit-logs')
+      ]);
+
+      if (mRes.status === 'fulfilled' && mRes.value.data) {
+        setStats(mRes.value.data);
+      }
+      if (uRes.status === 'fulfilled' && Array.isArray(uRes.value.data)) {
+        setUserDirectory(uRes.value.data);
+      }
+      if (aRes.status === 'fulfilled' && Array.isArray(aRes.value.data)) {
+        setAuditLogs(aRes.value.data);
+      }
+    } catch (err) {
+      console.warn('Error fetching live admin telemetry:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleConfirmLogout = () => {
     setLogoutModalOpen(false);
@@ -61,19 +92,9 @@ export const AdminDashboard = () => {
     navigate('/login');
   };
 
-  // Mock directory data
-  const userDirectory = [
-    { name: 'Aarav Sharma', email: 'student@campus.edu', role: 'STUDENT', department: 'Computer Science', status: 'VERIFIED', score: '8.9 CGPA' },
-    { name: 'Priya Patel', email: 'alumni@campus.edu', role: 'ALUMNI', department: 'Google Cloud India', status: 'ACTIVE MENTOR', score: '5★ Rated' },
-    { name: 'Rahul Sen', email: 'recruiter@campus.edu', role: 'RECRUITER', department: 'Microsoft IDC', status: 'PARTNER', score: '12 Postings' },
-    { name: 'Rohan Mehra', email: 'rohan.m@campus.edu', role: 'STUDENT', department: 'Information Tech', status: 'VERIFIED', score: '8.6 CGPA' },
-    { name: 'Ananya Verma', email: 'ananya.v@campus.edu', role: 'STUDENT', department: 'AI & Data Science', status: 'VERIFIED', score: '9.1 CGPA' },
-    { name: 'System Admin', email: 'admin@campus.edu', role: 'ADMIN', department: 'Institutional TPO Cell', status: 'ROOT ADMIN', score: 'Full Access' },
-  ];
-
   const filteredUsers = userDirectory.filter((u) => {
-    const matchesSearch = u.name.toLowerCase().includes(userSearch.toLowerCase()) ||
-      u.email.toLowerCase().includes(userSearch.toLowerCase());
+    const matchesSearch = (u.name || '').toLowerCase().includes(userSearch.toLowerCase()) ||
+      (u.email || '').toLowerCase().includes(userSearch.toLowerCase());
     const matchesRole = roleFilter === 'ALL' || u.role === roleFilter;
     return matchesSearch && matchesRole;
   });
@@ -83,7 +104,7 @@ export const AdminDashboard = () => {
     { id: 'overview', label: 'Platform Governance', icon: LayoutDashboard },
     { id: 'oopj-viva', label: 'Academic Viva & OOPJ', icon: Award },
     { id: 'anti-cheat', label: 'Anti-Cheat & Proctor Audits', icon: ShieldAlert },
-    { id: 'directory', label: 'User & Role Directory', icon: Users, count: userDirectory.length },
+    { id: 'directory', label: 'User & Role Directory', icon: Users, count: filteredUsers.length },
     { id: 'system', label: 'System Health & Database', icon: Database }
   ];
 
@@ -533,13 +554,28 @@ export const AdminDashboard = () => {
 
               {/* Event Logs */}
               <div className="space-y-2">
-                <h4 className="text-xs font-black uppercase tracking-wider text-slate-500">Sample Live Audit Logs</h4>
-                <div className="p-3 rounded-2xl bg-slate-900 font-mono text-xs text-emerald-300 space-y-1.5 leading-relaxed">
-                  <div>[AUDIT 09:40:48] [CANDIDATE_27] Anti-cheat proctoring activated for Java OOPJ sandbox.</div>
-                  <div>[AUDIT 09:41:02] [CANDIDATE_27] Biometric facial centroid locked: X=82 Y=56 • Confidence 94%.</div>
-                  <div>[AUDIT 09:42:15] [CANDIDATE_27] Clipboard paste event intercepted. Key combinations blocked.</div>
-                  <div>[AUDIT 09:44:20] [CANDIDATE_27] Code execution successful: 3/3 invariant test assertions passed.</div>
-                  <div>[AUDIT 09:45:00] [CANDIDATE_27] Final assessment submitted: 0 Strikes recorded. Badge certified.</div>
+                <h4 className="text-xs font-black uppercase tracking-wider text-slate-500">Live Anti-Cheat Proctor Audits</h4>
+                <div className="p-3.5 rounded-2xl bg-slate-900 font-mono text-xs text-emerald-300 space-y-1.5 leading-relaxed max-h-60 overflow-y-auto">
+                  {auditLogs.length === 0 ? (
+                    <div className="text-slate-400 py-2 text-center text-xs">
+                      [AUDIT LIVE] System proctoring engine active. No assessment infractions or proctor events recorded yet.
+                    </div>
+                  ) : (
+                    auditLogs.map((log, idx) => (
+                      <div key={idx} className="flex items-start justify-between gap-2 border-b border-slate-800/80 pb-1">
+                        <div>
+                          <span className="text-emerald-400 font-bold">[{log.timestamp}]</span>{' '}
+                          <span className="text-white font-bold">{log.studentName}</span> ({log.skill}):{' '}
+                          <span className={log.passed ? 'text-emerald-400' : 'text-amber-400'}>
+                            Score: {log.score}% • {log.passed ? 'PASSED' : 'RECOVERY PLAN'}
+                          </span>
+                        </div>
+                        <span className="text-slate-400 text-[10px] shrink-0 font-bold">
+                          {log.strikes > 0 ? `${log.strikes} Strikes` : '0 Strikes (Clean)'}
+                        </span>
+                      </div>
+                    ))
+                  )}
                 </div>
               </div>
             </div>

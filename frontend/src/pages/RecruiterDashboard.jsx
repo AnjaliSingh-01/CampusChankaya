@@ -522,7 +522,7 @@ export const RecruiterDashboard = () => {
                           </div>
                         </div>
                         <div className="text-right">
-                          <span className="font-mono font-black text-sm text-[#064e3b]">{app.atsScore || 92}%</span>
+                          <span className="font-mono font-black text-sm text-[#064e3b]">{app.atsScore ?? 0}%</span>
                           <span className="block text-[9px] uppercase font-bold text-slate-400">ATS Match</span>
                         </div>
                       </div>
@@ -844,16 +844,16 @@ export const RecruiterDashboard = () => {
                               <div className="w-12 h-2 rounded-full bg-slate-200 overflow-hidden">
                                 <div
                                   className="h-full bg-gradient-to-r from-emerald-500 to-[#064e3b]"
-                                  style={{ width: `${app.atsScore || 85}%` }}
+                                  style={{ width: `${app.atsScore ?? 0}%` }}
                                 />
                               </div>
                               <span className="font-mono font-black text-sm text-[#064e3b]">
-                                {app.atsScore || 85}%
+                                {app.atsScore ?? 0}%
                               </span>
                             </div>
                           </td>
                           <td className="py-3 px-4 font-mono font-bold text-slate-700">
-                            {app.student?.cgpa || '8.5'}
+                            {app.student?.cgpa ?? '0.0'}
                           </td>
                           <td className="py-3 px-4">
                             <span className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold border ${

@@ -943,7 +943,7 @@ export const StudentDashboard = () => {
         const appMap = {};
         myAppsRes.value.data.forEach((app) => {
           if (app.job && app.job.id) {
-            appMap[app.job.id] = Math.round(app.atsScore || 85);
+            appMap[app.job.id] = Math.round(app.atsScore || 0);
           }
         });
         setAppliedJobs(appMap);
@@ -1856,7 +1856,7 @@ export const StudentDashboard = () => {
       const res = await client.post('/ai/viva/generate', {
         topic: vivaTopic,
         difficulty: vivaDifficulty,
-        studentContext: `Student CGPA ${user?.cgpa || 8.5}, verified skills: ${verifiedSkillsList.join(', ')}`,
+        studentContext: `Student CGPA ${studentProfile?.cgpa ?? user?.cgpa ?? 0.0}, verified skills: ${verifiedSkillsList.join(', ')}`,
       });
       setVivaQuestionData(res.data);
     } catch (err) {
@@ -2018,7 +2018,7 @@ export const StudentDashboard = () => {
   // Job Application with DB Persistence
   const handleApply = async (jobId, providedScore) => {
     const job = jobs.find((j) => j.id === jobId);
-    const score = providedScore || Math.min(98, Math.round(75 + (parseFloat(studentProfile?.cgpa || user?.cgpa || '8.5') - 7.0) * 8));
+    const score = providedScore || (studentProfile?.atsScore ? studentProfile.atsScore : 0);
 
     setAppliedJobs((prev) => ({ ...prev, [jobId]: score }));
     try {
@@ -2110,16 +2110,18 @@ export const StudentDashboard = () => {
     new Set(history.filter((a) => a.passed).map((a) => a.skill?.name || a.skillName))
   ).filter(Boolean);
 
-  const totalPossibleSkills = skills.length || 5;
+  const totalPossibleSkills = Math.max(1, skills.length);
   const verifiedRatio = Math.round((verifiedSkillsList.length / totalPossibleSkills) * 100);
-  const readinessScore = Math.min(
-    100,
-    Math.round(
-      (parseFloat(user?.cgpa || '8.5') / 10) * 40 +
-        (verifiedSkillsList.length / Math.max(1, totalPossibleSkills)) * 40 +
-        20
-    )
-  );
+  const currentCgpa = parseFloat(studentProfile?.cgpa ?? user?.cgpa ?? 0);
+  const readinessScore = (currentCgpa === 0 && verifiedSkillsList.length === 0)
+    ? 0
+    : Math.min(
+        100,
+        Math.round(
+          (currentCgpa > 0 ? (currentCgpa / 10) * 50 : 0) +
+          (verifiedSkillsList.length / totalPossibleSkills) * 50
+        )
+      );
 
   // Filter skills by category & search
   const filteredSkills = skills.filter((skill) => {
@@ -2129,37 +2131,6 @@ export const StudentDashboard = () => {
   });
 
   const categories = ['ALL', ...new Set(skills.map((s) => s.category).filter(Boolean))];
-
-  // Placement notices mock dataset
-  const placementNotices = [
-    {
-      id: 1,
-      company: 'Google Cloud India',
-      role: 'Associate Cloud Engineer (Java/Go)',
-      date: 'Nov 04, 2026',
-      eligibility: 'Min CGPA: 8.0 • Verified OOP & Spring Boot',
-      status: 'REGISTRATION_OPEN',
-      package: '24.5 LPA',
-    },
-    {
-      id: 2,
-      company: 'Infosys Limited',
-      role: 'Specialist Programmer (Digital Specialist)',
-      date: 'Nov 09, 2026',
-      eligibility: 'Min CGPA: 7.0 • Verified DSA & Concurrency',
-      status: 'UPCOMING',
-      package: '9.5 LPA',
-    },
-    {
-      id: 3,
-      company: 'Microsoft IDC',
-      role: 'Software Engineer - Platform Systems',
-      date: 'Nov 18, 2026',
-      eligibility: 'Min CGPA: 8.5 • Verified System Design',
-      status: 'SHORTLISTING',
-      package: '32.0 LPA',
-    },
-  ];
 
   // =========================================================================
   // DEDICATED PROCTORED CODING SANDBOX (LOCKED FULLSCREEN WORKSTATION)
@@ -2853,13 +2824,13 @@ export const StudentDashboard = () => {
               </div>
               <div className="overflow-hidden">
                 <h3 className="text-sm font-extrabold text-white truncate">{user?.fullName || 'Student Candidate'}</h3>
-                <p className="text-[11px] text-emerald-200 font-medium truncate">{user?.branch || 'Computer Engineering'}</p>
+                <p className="text-[11px] text-emerald-200 font-medium truncate">{studentProfile?.branch || user?.department || 'Department Not Set'}</p>
               </div>
             </div>
             <div className="mt-3 pt-2.5 border-t border-emerald-500/30 flex items-center justify-between text-[11px]">
               <span className="text-emerald-200 font-medium">Academic CGPA</span>
               <span className="font-extrabold text-white bg-white/20 px-2 py-0.5 rounded-md border border-white/30">
-                {user?.cgpa || '8.5'}
+                {studentProfile?.cgpa ?? user?.cgpa ?? '0.0'}
               </span>
             </div>
           </div>
@@ -3088,7 +3059,9 @@ export const StudentDashboard = () => {
                 <div className="mt-2.5">
                   <div className="flex items-baseline gap-1.5">
                     <span className="text-2xl font-extrabold text-emerald-700">{readinessScore}%</span>
-                    <span className="text-[10px] text-emerald-800 font-extrabold bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">Tier-1 Ready</span>
+                    <span className="text-[10px] text-emerald-800 font-extrabold bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
+                      {readinessScore >= 80 ? 'Tier-1 Ready' : readinessScore > 0 ? 'Building Profile' : 'Not Evaluated'}
+                    </span>
                   </div>
                   <div className="mt-2 w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
                     <div
@@ -3108,10 +3081,12 @@ export const StudentDashboard = () => {
                 </div>
                 <div className="mt-2.5">
                   <div className="flex items-baseline gap-1.5">
-                    <span className="text-2xl font-extrabold text-slate-900">0</span>
-                    <span className="text-[10px] text-emerald-800 font-extrabold bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">Clean Integrity</span>
+                    <span className="text-2xl font-extrabold text-slate-900">{studentProfile?.totalStrikesRecorded ?? 0}</span>
+                    <span className="text-[10px] text-emerald-800 font-extrabold bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
+                      {(studentProfile?.totalStrikesRecorded ?? 0) === 0 ? 'Clean Integrity' : 'Strikes Recorded'}
+                    </span>
                   </div>
-                  <p className="text-[10px] text-slate-500 mt-1 font-medium">Zero tab switches recorded</p>
+                  <p className="text-[10px] text-slate-500 mt-1 font-medium">Zero tolerance cheating detection</p>
                 </div>
               </div>
 

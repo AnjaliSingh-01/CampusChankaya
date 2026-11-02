@@ -63,10 +63,10 @@ const AtsResumeMakerSection = ({ user, profile }) => {
     education: [
       {
         id: 1,
-        degree: 'B.Tech in Computer Science & Engineering',
+        degree: 'B.Tech in ' + (profile?.branch || 'Computer Science & Engineering'),
         institution: profile?.college || 'National Institute of Technology',
         period: '2022 - 2026',
-        cgpa: `${profile?.cgpa || 8.8} / 10.0 CGPA`
+        cgpa: profile?.cgpa ? `${profile.cgpa} / 10.0 CGPA` : '0.0 / 10.0 CGPA'
       }
     ],
     projects: [
@@ -112,7 +112,7 @@ const AtsResumeMakerSection = ({ user, profile }) => {
       const payload = {
         ...resumeData,
         targetRole: targetRole || resumeData.targetRole,
-        atsScore: atsAnalysis?.atsScore || 92
+        atsScore: atsAnalysis?.atsScore ?? (profile?.atsScore ?? 0)
       };
       await client.post('/resume/save', payload);
       setNotice('Resume structured data successfully saved to database!');
@@ -327,15 +327,15 @@ const AtsResumeMakerSection = ({ user, profile }) => {
 
                 <div className="mt-4 flex items-center gap-4">
                   <div className="w-20 h-20 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex flex-col items-center justify-center font-black">
-                    <span className="text-2xl">{atsAnalysis?.atsScore || 92}%</span>
+                    <span className="text-2xl">{atsAnalysis?.atsScore ?? (profile?.atsScore ?? 0)}%</span>
                     <span className="text-[9px] uppercase tracking-wider">ATS Score</span>
                   </div>
                   <div className="space-y-1 text-xs">
                     <p className="font-extrabold text-slate-800">
-                      {atsAnalysis?.atsScore >= 90 ? 'Tier-1 High Match Candidate' : 'Good Match - Needs 2 Keywords'}
+                      {(atsAnalysis?.atsScore ?? profile?.atsScore) >= 80 ? 'Tier-1 High Match Candidate' : (atsAnalysis?.atsScore ?? profile?.atsScore) > 0 ? 'Building Match - Run Scan' : 'Unanalyzed (0%)'}
                     </p>
                     <p className="text-slate-500 text-[11px] leading-relaxed">
-                      {atsAnalysis?.wordCount || 420} parsed words • 6/6 sections detected
+                      {atsAnalysis?.wordCount || 0} parsed words • {atsAnalysis ? 'Live ATS Telemetry' : 'Scan to analyze'}
                     </p>
                   </div>
                 </div>

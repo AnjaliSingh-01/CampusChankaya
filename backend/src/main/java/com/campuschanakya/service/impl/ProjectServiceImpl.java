@@ -155,13 +155,13 @@ public class ProjectServiceImpl implements ProjectService {
                 .filter(s -> s.getEndorsementScore() != null)
                 .mapToInt(ProjectSubmission::getEndorsementScore)
                 .average()
-                .orElse(5.0);
+                .orElse(0.0);
 
         StudentProfile profile = studentProfileRepository.findByUser(student)
                 .or(() -> studentProfileRepository.findByUserId(student.getId()))
                 .orElseGet(() -> studentProfileRepository.save(StudentProfile.builder()
                         .user(student)
-                        .cgpa(8.5)
+                        .cgpa(0.0)
                         .branch("Computer Science & Engineering")
                         .verifiedSkills(new ArrayList<>())
                         .build()));
@@ -170,10 +170,9 @@ public class ProjectServiceImpl implements ProjectService {
         profile.setAlumniEndorsementsCount(approvedSubmissions.size());
 
         // Incorporate 20% alumni endorsement weight into Composite ATS Matchmaker
-        // Composite ATS = (Base ATS * 0.80) + ((avgEndorsement / 5.0 * 100) * 0.20)
-        int baseAts = profile.getAtsScore() != null ? profile.getAtsScore() : 80;
-        int endorsementWeightBonus = (int) Math.round((avgScore / 5.0) * 20.0);
-        int compositeAts = Math.min(100, Math.max(60, (int) Math.round(baseAts * 0.80) + endorsementWeightBonus));
+        int baseAts = profile.getAtsScore() != null ? profile.getAtsScore() : 0;
+        int endorsementWeightBonus = approvedSubmissions.isEmpty() ? 0 : (int) Math.round((avgScore / 5.0) * 20.0);
+        int compositeAts = baseAts == 0 ? endorsementWeightBonus : Math.min(100, (int) Math.round(baseAts * 0.80) + endorsementWeightBonus);
         profile.setAtsScore(compositeAts);
 
         // Also add project's skill to student's verified skills if not present

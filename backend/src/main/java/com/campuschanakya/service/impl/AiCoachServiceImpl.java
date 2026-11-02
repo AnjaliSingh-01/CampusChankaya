@@ -34,14 +34,14 @@ public class AiCoachServiceImpl implements AiCoachService {
 
         List<com.campuschanakya.model.Assessment> assessments = assessmentRepository.findByStudentId(user.getId());
 
-        Double cgpa = profile != null && profile.getCgpa() != null ? profile.getCgpa() : 8.8;
+        Double cgpa = profile != null && profile.getCgpa() != null ? profile.getCgpa() : 0.0;
         String targetRole = (request.getTargetRole() != null && !request.getTargetRole().isBlank())
                 ? request.getTargetRole()
-                : (profile != null && profile.getTargetRole() != null ? profile.getTargetRole() : "Tier-1 Backend & Cloud Engineer");
+                : (profile != null && profile.getTargetRole() != null ? profile.getTargetRole() : "Software Engineer");
 
         double avgScore = (profile != null && profile.getAverageAssessmentScore() != null && profile.getAverageAssessmentScore() > 0)
                 ? profile.getAverageAssessmentScore()
-                : (assessments.isEmpty() ? 85.0 : assessments.stream().mapToDouble(a -> a.getScore() != null ? a.getScore() : 0.0).average().orElse(85.0));
+                : (assessments.isEmpty() ? 0.0 : assessments.stream().mapToDouble(a -> a.getScore() != null ? a.getScore() : 0.0).average().orElse(0.0));
         int totalTaken = (profile != null && profile.getTotalAssessmentsTaken() != null && profile.getTotalAssessmentsTaken() > 0)
                 ? profile.getTotalAssessmentsTaken()
                 : assessments.size();
@@ -262,8 +262,8 @@ public class AiCoachServiceImpl implements AiCoachService {
         }
 
         return "Hey " + name + "! Awesome to connect with you! 👋\n\n" +
-                "You're in a great spot with your **" + (cgpa != null ? cgpa : 8.8) + " CGPA** aiming for **" + targetRole + "**!\n\n" +
-                "I'm here as your dedicated tech buddy—whether you want to learn Java from scratch, debug code, prep for campus interviews, or optimize your resume. What's on your mind today? Let's make it happen! 🚀";
+                (cgpa != null && cgpa > 0.0 ? "You're building momentum with your **" + cgpa + " CGPA** aiming for **" + targetRole + "**!\n\n" : "I'm ready to help you prepare for **" + targetRole + "**!\n\n") +
+                "I'm here as your dedicated tech mentor—whether you want to learn Java, debug code, prep for proctored viva rounds, or optimize your resume. What's on your mind today? Let's make it happen! 🚀";
     }
 
     private List<Map<String, Object>> generateSuggestedActions(String query) {

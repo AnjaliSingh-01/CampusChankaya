@@ -104,7 +104,7 @@ public class StudentTelemetryServiceImpl implements StudentTelemetryService {
                 .or(() -> studentProfileRepository.findByUserId(student.getId()))
                 .orElseGet(() -> studentProfileRepository.save(StudentProfile.builder()
                         .user(student)
-                        .cgpa(8.5)
+                        .cgpa(0.0)
                         .branch("Computer Science & Engineering")
                         .verifiedSkills(new ArrayList<>())
                         .build()));

@@ -1356,7 +1356,7 @@ export const AlumniDashboard = () => {
                           <h4 className="text-xs font-extrabold text-slate-900 truncate">{mentee.name}</h4>
                           <p className="text-[10px] text-slate-500 truncate">{mentee.email}</p>
                           <p className="text-[10px] text-slate-500">
-                            {mentee.branch || 'Engineering'} &bull; CGPA {mentee.cgpa || '8.5'}
+                            {mentee.branch || 'Engineering'} &bull; CGPA {mentee.cgpa || '0.0'}
                           </p>
                         </div>
                       </div>

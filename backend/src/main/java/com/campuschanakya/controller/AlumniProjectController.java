@@ -159,9 +159,9 @@ public class AlumniProjectController {
                     m.put("status", sub.getStatus() == com.campuschanakya.model.SubmissionStatus.APPROVED ? "Project Approved" : "Submission Pending");
                     m.put("projectTitle", sub.getProject() != null ? sub.getProject().getTitle() : "Project");
                     m.put("skill", sub.getProject() != null ? sub.getProject().getTargetSkill() : "Java & Spring");
-                    m.put("endorsementScore", sub.getEndorsementScore() != null ? sub.getEndorsementScore() : 5);
-                    m.put("branch", "Computer Science");
-                    m.put("cgpa", 8.8);
+                    m.put("endorsementScore", sub.getEndorsementScore() != null ? sub.getEndorsementScore() : 0);
+                    m.put("branch", "Computer Science & Engineering");
+                    m.put("cgpa", 0.0);
                     return m;
                 });
             }
@@ -178,34 +178,15 @@ public class AlumniProjectController {
                     item.put("status", "1:1 Session Booked");
                     item.put("projectTitle", slot.getTargetSkill() + " Session");
                     item.put("skill", slot.getTargetSkill());
-                    item.put("endorsementScore", 5);
-                    item.put("branch", "Information Technology");
-                    item.put("cgpa", 8.5);
+                    item.put("endorsementScore", 0);
+                    item.put("branch", "Computer Science & Engineering");
+                    item.put("cgpa", 0.0);
                     return item;
                 });
             }
         }
 
-        if (menteeMap.isEmpty()) {
-            List<User> students = userRepository.findAll().stream()
-                    .filter(u -> u.getRole() == Role.STUDENT)
-                    .limit(5)
-                    .toList();
-            for (User s : students) {
-                Map<String, Object> m = new HashMap<>();
-                m.put("id", s.getId());
-                m.put("name", s.getFullName() != null ? s.getFullName() : "Student Candidate");
-                m.put("email", s.getEmail());
-                m.put("status", "Verified & Ready");
-                m.put("projectTitle", "Java Core & Algorithms");
-                m.put("skill", "Java Core");
-                m.put("endorsementScore", 5);
-                m.put("branch", "Computer Science");
-                m.put("cgpa", 8.7);
-                menteeMap.put(s.getId(), m);
-            }
-        }
-
+        // Return strictly real mentees from database - zero fake records
         return ResponseEntity.ok(new java.util.ArrayList<>(menteeMap.values()));
     }
 
@@ -235,7 +216,7 @@ public class AlumniProjectController {
         stats.put("totalProjectsPublished", myProjects.size());
         stats.put("totalPrReviewsCompleted", mySubmissions.size() - pendingReviews);
         stats.put("pendingPrReviews", pendingReviews);
-        stats.put("activeMentees", approvedMentees > 0 ? approvedMentees : 3);
+        stats.put("activeMentees", approvedMentees);
         stats.put("totalSlotsScheduled", mySlots.size());
 
         return ResponseEntity.ok(stats);

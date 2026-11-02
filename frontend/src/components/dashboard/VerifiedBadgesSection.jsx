@@ -39,79 +39,8 @@ const VerifiedBadgesSection = ({ user, onTakeAssessment }) => {
         setBadges(res.data);
       }
     } catch (e) {
-      // Fallback foundational badges
-      setBadges([
-        {
-          id: 'CC-VERIFY-JAVA-8942-X7',
-          skillName: 'Java Core & OOP Invariants',
-          category: 'Object-Oriented Programming (OOPJ)',
-          tier: 'GOLD',
-          score: 92,
-          verified: true,
-          credentialId: 'CC-VERIFY-JAVA-8942-X7',
-          verificationHash: 'd4d34218e4cf3986',
-          issuedDate: 'October 2026',
-          proctoringStrikes: 0,
-          description: 'Officially verified mastery of Polymorphic dynamic dispatch, stateless encapsulation, and JVM memory barriers.',
-          verifiedInvariants: ['Polymorphic Strategy Compliance', 'Stateless Design Invariant', 'Zero Proctoring Strikes']
-        },
-        {
-          id: 'CC-VERIFY-SPRING-4109-M2',
-          skillName: 'Spring Boot Enterprise API',
-          category: 'Backend Architecture',
-          tier: 'PLATINUM_MASTER',
-          score: 96,
-          verified: true,
-          credentialId: 'CC-VERIFY-SPRING-4109-M2',
-          verificationHash: '7b81f930e12a4392',
-          issuedDate: 'October 2026',
-          proctoringStrikes: 0,
-          description: 'Verified mastery in stateless JWT filter chains, transactional rollback semantics, and JPA N+1 query elimination.',
-          verifiedInvariants: ['JWT Filter Chain Order', 'Checked Exception Rollback Semantics', 'Fetch Join JPA Invariants']
-        },
-        {
-          id: 'CC-VERIFY-DSA-7291-B8',
-          skillName: 'Data Structures & Algorithms',
-          category: 'Algorithms & Problem Solving',
-          tier: 'SILVER',
-          score: 86,
-          verified: true,
-          credentialId: 'CC-VERIFY-DSA-7291-B8',
-          verificationHash: 'c823091fab440182',
-          issuedDate: 'October 2026',
-          proctoringStrikes: 0,
-          description: 'Verified mastery in amortized hash table complexity, lower-bound binary search, and directed graph cycle detection.',
-          verifiedInvariants: ['Boundary Invariant Binary Search', 'Amortized O(1) Hash Table Invariant', 'Kahn Algorithm Topological Cycle Check']
-        },
-        {
-          id: 'CC-VERIFY-REACT-3392-R4',
-          skillName: 'React & Modern Frontend',
-          category: 'Frontend UI/UX',
-          tier: 'GOLD',
-          score: 90,
-          verified: true,
-          credentialId: 'CC-VERIFY-REACT-3392-R4',
-          verificationHash: '9a34bc12ef893401',
-          issuedDate: 'October 2026',
-          proctoringStrikes: 0,
-          description: 'Verified mastery of concurrent fiber scheduling, context re-render segmentation, and immutable state references.',
-          verifiedInvariants: ['Object.is Reference Equality', 'Concurrent Fiber Priority', 'Context Segmentation']
-        },
-        {
-          id: 'CC-VERIFY-CONC-5582-C1',
-          skillName: 'Concurrency & Multithreading Invariants',
-          category: 'Systems & Low-Level Design',
-          tier: 'PLATINUM_MASTER',
-          score: 95,
-          verified: true,
-          credentialId: 'CC-VERIFY-CONC-5582-C1',
-          verificationHash: 'e50912ab99432109',
-          issuedDate: 'October 2026',
-          proctoringStrikes: 0,
-          description: 'Verified mastery in atomic CAS operations, volatile memory visibility, and deadlock-free lock striping.',
-          verifiedInvariants: ['Atomic CAS Lock-Free Invariant', 'Volatile CPU Cache Invalidation', 'Thread Safe Service Beans']
-        }
-      ]);
+      console.warn('Real verified badges fetch notice:', e);
+      setBadges([]);
     } finally {
       setLoading(false);
     }
@@ -230,7 +159,25 @@ const VerifiedBadgesSection = ({ user, onTakeAssessment }) => {
 
       {/* Badges Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {filteredBadges.map((badge) => {
+        {filteredBadges.length === 0 ? (
+          <div className="col-span-full p-8 rounded-3xl bg-white border border-dashed border-slate-300 text-center space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200 mx-auto flex items-center justify-center">
+              <Award className="w-6 h-6" />
+            </div>
+            <h3 className="text-sm font-black text-slate-800">0 Verified Badges Earned</h3>
+            <p className="text-xs text-slate-500 max-w-md mx-auto">
+              You haven't earned any verified skill credentials yet. Pass proctored tests in the Skill Arena or AI Mock Viva to receive your certified credentials.
+            </p>
+            <button
+              onClick={() => onTakeAssessment && onTakeAssessment()}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#064e3b] text-white text-xs font-bold shadow-sm hover:bg-emerald-900 transition-colors cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Start Skill Assessment</span>
+            </button>
+          </div>
+        ) : (
+          filteredBadges.map((badge) => {
           const tierStyle = getTierColor(badge.tier);
           return (
             <div
@@ -317,7 +264,8 @@ const VerifiedBadgesSection = ({ user, onTakeAssessment }) => {
               </div>
             </div>
           );
-        })}
+          })
+        )}
       </div>
 
       {/* ========================================================================= */}

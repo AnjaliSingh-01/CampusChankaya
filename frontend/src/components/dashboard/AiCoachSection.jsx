@@ -40,9 +40,9 @@ const AiCoachSection = ({ user, profile, onNavigateTab }) => {
       agentSteps: [
         {
           phase: 'Telemetry Initialization',
-          thought: `Assessing student profile: CGPA ${profile?.cgpa || 8.8}, Target Role '${profile?.targetRole || 'Cloud Software Engineer'}'.`,
+          thought: `Assessing student profile: CGPA ${profile?.cgpa ?? 0.0}, Target Role '${profile?.targetRole || 'Software Engineer'}'.`,
           action: 'TelemetrySensor.connect()',
-          observation: 'Zero proctoring strikes recorded; candidate in top 8% of Tier-1 readiness.'
+          observation: (profile?.totalStrikesRecorded ?? 0) === 0 ? 'Zero proctoring strikes recorded; integrity clean.' : `${profile?.totalStrikesRecorded} strikes recorded.`
         }
       ]
     }
@@ -378,15 +378,15 @@ const AiCoachSection = ({ user, profile, onNavigateTab }) => {
                 </div>
                 <div className="flex justify-between py-1.5 border-b border-slate-50">
                   <span className="text-slate-500 font-medium">Target Placement Role:</span>
-                  <span className="font-semibold text-emerald-700 truncate max-w-[160px]">{profile?.targetRole || 'Cloud Backend Engineer'}</span>
+                  <span className="font-semibold text-emerald-700 truncate max-w-[160px]">{profile?.targetRole || 'Not Specified'}</span>
                 </div>
                 <div className="flex justify-between py-1.5 border-b border-slate-50">
                   <span className="text-slate-500 font-medium">Academic CGPA:</span>
-                  <span className="font-bold text-slate-800">{profile?.cgpa || 8.8} / 10.0</span>
+                  <span className="font-bold text-slate-800">{profile?.cgpa ?? 0.0} / 10.0</span>
                 </div>
                 <div className="flex justify-between py-1.5 border-b border-slate-50">
                   <span className="text-slate-500 font-medium">Proctoring Honesty:</span>
-                  <span className="font-bold text-emerald-700">100% (Zero Strikes)</span>
+                  <span className="font-bold text-emerald-700">{(profile?.totalStrikesRecorded ?? 0) === 0 ? '100% (Zero Strikes)' : `${profile?.totalStrikesRecorded} Strikes`}</span>
                 </div>
                 <div className="flex justify-between py-1.5">
                   <span className="text-slate-500 font-medium">Target Company Tier:</span>
