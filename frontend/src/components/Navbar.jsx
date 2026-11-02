@@ -1,3 +1,4 @@
+import client from '../api/client';
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -55,7 +56,11 @@ export const Navbar = () => {
       return;
     }
     try {
-      await login(target.email, 'password123');
+      const res = await client.post('/auth/login', {
+        email: target.email,
+        password: 'password123'
+      });
+      login(res.data);
       navigate(target.path);
     } catch (err) {
       navigate(target.path);

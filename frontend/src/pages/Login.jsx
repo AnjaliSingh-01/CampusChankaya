@@ -84,6 +84,10 @@ export const Login = ({ defaultTab = 'login' }) => {
       setMode('signup');
     } else if (tabParam === 'forgot') {
       setMode('forgot');
+      setNewPassword('');
+      setConfirmPassword('');
+      setShowPassword(false);
+      setFormData((prev) => ({ ...prev, password: '' }));
     }
   }, [location.search]);
 
@@ -133,6 +137,10 @@ export const Login = ({ defaultTab = 'login' }) => {
     setOtpSent(false);
     setOtpDigits(['', '', '', '', '', '']);
     setCountdown(0);
+    setNewPassword('');
+    setConfirmPassword('');
+    setShowPassword(false);
+    setFormData((prev) => ({ ...prev, password: '' }));
   };
 
   // OTP Digit Box Change Handler
@@ -479,14 +487,18 @@ export const Login = ({ defaultTab = 'login' }) => {
   // -------------------------------------------------------------
   // 6. Quick 1-Click Demo Login (For viva & panel review)
   // -------------------------------------------------------------
-  const handleQuickLogin = async (email) => {
+  const handleQuickLogin = async (email, role) => {
     setError('');
     setSuccess('');
     setLoading(true);
+    if (role) {
+      setFormData(prev => ({ ...prev, role, email }));
+    }
     try {
       const res = await client.post('/auth/login', {
         email,
-        password: 'password123'
+        password: 'password123',
+        role
       });
       login(res.data);
       redirectByRole(res.data.role);
@@ -549,7 +561,7 @@ export const Login = ({ defaultTab = 'login' }) => {
                   disabled={loading}
                   onClick={() => {
                     setDemoDropdownOpen(false);
-                    handleQuickLogin('student@campus.edu');
+                    handleQuickLogin('student@campus.edu', 'STUDENT');
                   }}
                   className="corner-demo-item"
                 >
@@ -570,7 +582,7 @@ export const Login = ({ defaultTab = 'login' }) => {
                   disabled={loading}
                   onClick={() => {
                     setDemoDropdownOpen(false);
-                    handleQuickLogin('recruiter@campus.edu');
+                    handleQuickLogin('recruiter@campus.edu', 'RECRUITER');
                   }}
                   className="corner-demo-item"
                 >
@@ -591,7 +603,7 @@ export const Login = ({ defaultTab = 'login' }) => {
                   disabled={loading}
                   onClick={() => {
                     setDemoDropdownOpen(false);
-                    handleQuickLogin('alumni@campus.edu');
+                    handleQuickLogin('alumni@campus.edu', 'ALUMNI');
                   }}
                   className="corner-demo-item"
                 >
@@ -612,7 +624,7 @@ export const Login = ({ defaultTab = 'login' }) => {
                   disabled={loading}
                   onClick={() => {
                     setDemoDropdownOpen(false);
-                    handleQuickLogin('admin@campus.edu');
+                    handleQuickLogin('admin@campus.edu', 'ADMIN');
                   }}
                   className="corner-demo-item"
                 >
@@ -736,7 +748,7 @@ export const Login = ({ defaultTab = 'login' }) => {
               <span>Back to Sign In</span>
             </button>
 
-            <form onSubmit={handleResetPassword} className="auth-form">
+            <form onSubmit={handleResetPassword} className="auth-form" autoComplete="off">
               <div className="form-group">
                 <label className="form-label">Registered Email</label>
                 <div className="input-icon-wrap">
@@ -819,6 +831,9 @@ export const Login = ({ defaultTab = 'login' }) => {
                       <Lock className="input-icon" size={16} />
                       <input
                         type={showPassword ? 'text' : 'password'}
+                        name="newPassword"
+                        id="reset-new-password"
+                        autoComplete="new-password"
                         required
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
@@ -842,6 +857,9 @@ export const Login = ({ defaultTab = 'login' }) => {
                       <Lock className="input-icon" size={16} />
                       <input
                         type={showPassword ? 'text' : 'password'}
+                        name="confirmPassword"
+                        id="reset-confirm-password"
+                        autoComplete="new-password"
                         required
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
@@ -903,6 +921,7 @@ export const Login = ({ defaultTab = 'login' }) => {
                 <input
                   type={showPassword ? 'text' : 'password'}
                   name="password"
+                  autoComplete="current-password"
                   required
                   value={formData.password}
                   onChange={handleChange}
