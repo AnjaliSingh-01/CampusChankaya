@@ -47,11 +47,10 @@ public class AuthController {
 
     @PostMapping("/send-otp")
     public ResponseEntity<Map<String, Object>> sendOtp(@Valid @RequestBody SendOtpRequest request) {
-        String code = authService.sendOtp(request.getEmail(), request.getPurpose() != null ? request.getPurpose() : "SIGNUP");
+        authService.sendOtp(request.getEmail(), request.getPurpose() != null ? request.getPurpose() : "SIGNUP");
         return ResponseEntity.ok(Map.of(
                 "success", true,
-                "message", "A 6-digit verification code has been dispatched to " + request.getEmail() + ". Please check your inbox and spam folder.",
-                "otpCode", code
+                "message", "A 6-digit verification code has been dispatched to " + request.getEmail() + ". Please check your inbox and spam folder."
         ));
     }
 
@@ -73,11 +72,10 @@ public class AuthController {
 
     @PostMapping("/forgot-password")
     public ResponseEntity<Map<String, Object>> forgotPassword(@Valid @RequestBody SendOtpRequest request) {
-        String code = authService.sendOtp(request.getEmail(), "FORGOT_PASSWORD");
+        authService.sendOtp(request.getEmail(), "FORGOT_PASSWORD");
         return ResponseEntity.ok(Map.of(
                 "success", true,
-                "message", "A password reset verification code has been dispatched to " + request.getEmail() + ". Please check your inbox and spam folder.",
-                "otpCode", code
+                "message", "A password reset verification code has been dispatched to " + request.getEmail() + ". Please check your inbox and spam folder."
         ));
     }
 

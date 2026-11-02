@@ -10,6 +10,7 @@ echo JAVA_HOME: %JAVA_HOME%
 java -version
 
 cd /d "%~dp0backend"
+if exist target attrib -r /s /d target\* >nul 2>&1
 echo Launching Maven Spring Boot Application on port 8080...
-call mvn spring-boot:run
+call mvn clean spring-boot:run
 pause

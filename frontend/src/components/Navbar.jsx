@@ -1,18 +1,65 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState, useRef, useEffect } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { GraduationCap, LogOut, Award, Briefcase, Bot, ShieldCheck, ChevronRight } from 'lucide-react';
+import { 
+  GraduationCap, 
+  LogOut, 
+  Award, 
+  Briefcase, 
+  Bot, 
+  ShieldCheck, 
+  ChevronRight, 
+  RefreshCw, 
+  ChevronDown,
+  Users,
+  Code2,
+  ExternalLink
+} from 'lucide-react';
 import LogoutModal from './dashboard/LogoutModal';
 
-const Navbar = () => {
-  const { user, logout } = useAuth();
+export const Navbar = () => {
+  const { user, login, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [roleMenuOpen, setRoleMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    const handleOutsideClick = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setRoleMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
 
   const handleConfirmLogout = () => {
     setShowLogoutModal(false);
     logout();
     navigate('/login');
+  };
+
+  const roleConfigs = [
+    { role: 'STUDENT', label: 'Student Candidate', path: '/student', email: 'student@campus.edu', icon: GraduationCap, color: '#059669' },
+    { role: 'ALUMNI', label: 'Alumni Mentor', path: '/alumni', email: 'alumni@campus.edu', icon: Users, color: '#0284c7' },
+    { role: 'RECRUITER', label: 'Corporate Recruiter', path: '/recruiter', email: 'recruiter@campus.edu', icon: Briefcase, color: '#7c3aed' },
+    { role: 'ADMIN', label: 'Academic Governance', path: '/admin', email: 'admin@campus.edu', icon: ShieldCheck, color: '#0f172a' }
+  ];
+
+  const handleQuickSwitchRole = async (target) => {
+    setRoleMenuOpen(false);
+    if (user?.role === target.role) {
+      navigate(target.path);
+      return;
+    }
+    try {
+      await login(target.email, 'password123');
+      navigate(target.path);
+    } catch (err) {
+      navigate(target.path);
+    }
   };
 
   const getRoleDashboardLink = () => {
@@ -47,7 +94,59 @@ const Navbar = () => {
         {/* Navigation / User Controls */}
         {user ? (
           <div className="flex items-center gap-3">
-            {/* User Meta Card with Color-Harmonized Container */}
+            {/* Quick Portal Switcher Dropdown */}
+            <div className="relative" ref={menuRef}>
+              <button
+                onClick={() => setRoleMenuOpen(!roleMenuOpen)}
+                className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-emerald-100 hover:text-white border border-emerald-400/30 text-xs font-bold transition-all cursor-pointer shadow-xs"
+                title="Switch Portal Persona"
+              >
+                <span>Switch Portal</span>
+                <ChevronDown className="w-3.5 h-3.5" />
+              </button>
+
+              {roleMenuOpen && (
+                <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-2xl border border-slate-200 py-2 z-50 animate-fade-in text-slate-900">
+                  <div className="px-3.5 py-1.5 border-b border-slate-100 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                    Switch Authenticated Persona
+                  </div>
+                  {roleConfigs.map((r) => {
+                    const Icon = r.icon;
+                    const isCurrent = user?.role === r.role;
+                    return (
+                      <button
+                        key={r.role}
+                        onClick={() => handleQuickSwitchRole(r)}
+                        className={`w-full flex items-center justify-between px-3.5 py-2 text-left text-xs font-bold transition-colors cursor-pointer ${
+                          isCurrent ? 'bg-emerald-50 text-emerald-900 font-extrabold' : 'hover:bg-slate-50 text-slate-700'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-6 h-6 rounded-lg bg-slate-100 flex items-center justify-center text-slate-700">
+                            <Icon className="w-3.5 h-3.5" />
+                          </div>
+                          <span>{r.label}</span>
+                        </div>
+                        {isCurrent && (
+                          <span className="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-extrabold">Active</span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Current Portal Active Link */}
+            <Link
+              to={getRoleDashboardLink()}
+              className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-emerald-100 hover:text-white border border-emerald-400/30 text-xs font-bold transition-all hidden md:flex items-center gap-1.5"
+            >
+              <span>My Portal</span>
+              <ChevronRight className="w-3 h-3 text-emerald-300" />
+            </Link>
+
+            {/* User Meta Card */}
             <div className="flex items-center gap-2.5 sm:gap-3">
               <div className="text-right hidden sm:block">
                 <p className="text-xs font-bold text-white tracking-tight">{user.fullName}</p>

@@ -20,7 +20,9 @@ import {
   RotateCw,
   Edit3,
   ShieldCheck,
-  Sparkles
+  Sparkles,
+  Briefcase,
+  Users
 } from 'lucide-react';
 import './auth.css';
 
@@ -31,8 +33,6 @@ export const Login = ({ defaultTab = 'login' }) => {
 
   // Mode: 'login' | 'signup' | 'forgot'
   const [mode, setMode] = useState(defaultTab);
-  // Sign in sub-method: 'password' | 'otp'
-  const [signInMethod, setSignInMethod] = useState('password');
 
   // Form State
   const [formData, setFormData] = useState({
@@ -49,7 +49,6 @@ export const Login = ({ defaultTab = 'login' }) => {
   const [otpSent, setOtpSent] = useState(false);
   const [otpSending, setOtpSending] = useState(false);
   const [countdown, setCountdown] = useState(0);
-  const [devOtpCode, setDevOtpCode] = useState('');
   const [errorAction, setErrorAction] = useState(null);
 
   // Password Reset State
@@ -132,21 +131,8 @@ export const Login = ({ defaultTab = 'login' }) => {
     setErrorAction(null);
     setSuccess('');
     setOtpSent(false);
-    setDevOtpCode('');
     setOtpDigits(['', '', '', '', '', '']);
     setCountdown(0);
-  };
-
-  // Auto-fill OTP helper (Populates 6 boxes immediately)
-  const handleAutoFillOtp = (codeToFill) => {
-    const targetCode = String(codeToFill || devOtpCode || '123456').trim().slice(0, 6);
-    const digits = targetCode.split('');
-    while (digits.length < 6) digits.push('');
-    setOtpDigits(digits);
-    setError('');
-    if (otpInputRefs.current[5]) {
-      otpInputRefs.current[5].focus();
-    }
   };
 
   // OTP Digit Box Change Handler
@@ -168,8 +154,6 @@ export const Login = ({ defaultTab = 'login' }) => {
       if (pasted.length === 6) {
         if (mode === 'signup') {
           handleCompleteRegistration(pasted.join(''));
-        } else if (mode === 'login' && signInMethod === 'otp') {
-          handleLoginWithOtp(pasted.join(''));
         }
       }
       return;
@@ -186,12 +170,8 @@ export const Login = ({ defaultTab = 'login' }) => {
     // Auto-trigger if 6th digit entered
     if (value && index === 5) {
       const fullCode = newDigits.join('');
-      if (fullCode.length === 6) {
-        if (mode === 'signup') {
-          handleCompleteRegistration(fullCode);
-        } else if (mode === 'login' && signInMethod === 'otp') {
-          handleLoginWithOtp(fullCode);
-        }
+      if (fullCode.length === 6 && mode === 'signup') {
+        handleCompleteRegistration(fullCode);
       }
     }
   };
@@ -247,9 +227,6 @@ export const Login = ({ defaultTab = 'login' }) => {
 
       setOtpSent(true);
       setCountdown(60);
-      if (res.data?.otpCode) {
-        setDevOtpCode(res.data.otpCode);
-      }
       setSuccess(res.data?.message || `A 6-digit verification code has been dispatched to ${email}. Check your inbox or spam folder.`);
       
       // Auto focus first OTP input box after render
@@ -451,7 +428,7 @@ export const Login = ({ defaultTab = 'login' }) => {
     <div className="auth-page-root">
       <div className="auth-card-container">
         
-        {/* Top-Right Corner Demo Accounts Dropdown */}
+        {/* Top-Right Corner Role Quick Sign In Dropdown */}
         <div className="corner-demo-dropdown" ref={dropdownRef}>
           <button
             type="button"
@@ -459,41 +436,21 @@ export const Login = ({ defaultTab = 'login' }) => {
             onClick={() => setDemoDropdownOpen(!demoDropdownOpen)}
             className={`corner-demo-btn ${demoDropdownOpen ? 'active' : ''}`}
             aria-expanded={demoDropdownOpen}
-            aria-label="Quick Demo Accounts"
-            title="1-Click Demo Login"
+            aria-label="Select role to sign in"
+            title="Quick Sign In"
           >
-            <span className="corner-demo-sparkle">⚡</span>
-            <span className="corner-demo-text">Demo Accounts</span>
+            <UserIcon size={13} className="corner-demo-user-icon" />
+            <span className="corner-demo-text">Quick Sign-In</span>
             <ChevronDown size={13} className={`corner-demo-chevron ${demoDropdownOpen ? 'rotated' : ''}`} />
           </button>
 
           {demoDropdownOpen && (
             <div className="corner-demo-menu">
               <div className="corner-demo-menu-header">
-                <span className="corner-menu-title">QUICK 1-CLICK DEMO</span>
-                <span className="corner-menu-badge">Instant</span>
+                <span className="corner-menu-title">Select Role</span>
               </div>
 
               <div className="corner-demo-items-list">
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={() => {
-                    setDemoDropdownOpen(false);
-                    handleQuickLogin('anjalimalik.7056408607.12@gmail.com');
-                  }}
-                  className="corner-demo-item"
-                >
-                  <span className="corner-item-emoji">⭐</span>
-                  <div className="corner-item-content">
-                    <div className="corner-item-row">
-                      <span className="corner-item-role">Owner Account</span>
-                      <span className="corner-item-pill green">9.1 CGPA</span>
-                    </div>
-                    <span className="corner-item-desc">Anjali Malik · anjalimalik.7056408607.12@gmail.com</span>
-                  </div>
-                </button>
-
                 <button
                   type="button"
                   disabled={loading}
@@ -503,11 +460,13 @@ export const Login = ({ defaultTab = 'login' }) => {
                   }}
                   className="corner-demo-item"
                 >
-                  <span className="corner-item-emoji">🎓</span>
+                  <div className="corner-item-icon-box">
+                    <GraduationCap size={15} color="#059669" />
+                  </div>
                   <div className="corner-item-content">
                     <div className="corner-item-row">
                       <span className="corner-item-role">Student</span>
-                      <span className="corner-item-pill green">8.8 CGPA</span>
+                      <span className="corner-item-pill green">Candidate</span>
                     </div>
                     <span className="corner-item-desc">Aarav Sharma · student@campus.edu</span>
                   </div>
@@ -522,11 +481,13 @@ export const Login = ({ defaultTab = 'login' }) => {
                   }}
                   className="corner-demo-item"
                 >
-                  <span className="corner-item-emoji">💼</span>
+                  <div className="corner-item-icon-box">
+                    <Briefcase size={15} color="#7c3aed" />
+                  </div>
                   <div className="corner-item-content">
                     <div className="corner-item-row">
-                      <span className="corner-item-role">Company Recruiter</span>
-                      <span className="corner-item-pill blue">Acme Tech</span>
+                      <span className="corner-item-role">Recruiter</span>
+                      <span className="corner-item-pill blue">Corporate</span>
                     </div>
                     <span className="corner-item-desc">Rohit Verma · recruiter@campus.edu</span>
                   </div>
@@ -541,11 +502,13 @@ export const Login = ({ defaultTab = 'login' }) => {
                   }}
                   className="corner-demo-item"
                 >
-                  <span className="corner-item-emoji">🤝</span>
+                  <div className="corner-item-icon-box">
+                    <Users size={15} color="#0284c7" />
+                  </div>
                   <div className="corner-item-content">
                     <div className="corner-item-row">
                       <span className="corner-item-role">Alumni Mentor</span>
-                      <span className="corner-item-pill purple">Google</span>
+                      <span className="corner-item-pill purple">Engineering</span>
                     </div>
                     <span className="corner-item-desc">Priya Patel · alumni@campus.edu</span>
                   </div>
@@ -560,11 +523,13 @@ export const Login = ({ defaultTab = 'login' }) => {
                   }}
                   className="corner-demo-item"
                 >
-                  <span className="corner-item-emoji">🛡️</span>
+                  <div className="corner-item-icon-box">
+                    <ShieldCheck size={15} color="#0f172a" />
+                  </div>
                   <div className="corner-item-content">
                     <div className="corner-item-row">
                       <span className="corner-item-role">Administrator</span>
-                      <span className="corner-item-pill slate">System</span>
+                      <span className="corner-item-pill slate">Placement Cell</span>
                     </div>
                     <span className="corner-item-desc">System Admin · admin@campus.edu</span>
                   </div>
@@ -572,7 +537,7 @@ export const Login = ({ defaultTab = 'login' }) => {
               </div>
 
               <div className="corner-demo-menu-footer">
-                <span>Default password: <code>password123</code></span>
+                <span>Password: <code>password123</code></span>
               </div>
             </div>
           )}
@@ -738,48 +703,6 @@ export const Login = ({ defaultTab = 'login' }) => {
                       </p>
                     </div>
 
-                    {/* Live SMTP Dispatch Status & Quick Auto-fill Banner */}
-                    <div style={{
-                      background: '#ecfdf5',
-                      border: '1px solid #a7f3d0',
-                      borderRadius: '8px',
-                      padding: '0.5rem 0.75rem',
-                      marginBottom: '0.85rem',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '0.5rem'
-                    }}>
-                      <div style={{ fontSize: '0.75rem', color: '#065f46', lineHeight: 1.3 }}>
-                        <strong>📩 Dispatched via SMTP</strong>
-                        <span style={{ display: 'block', color: '#047857', fontSize: '0.7rem' }}>
-                          Check Inbox &amp; Spam folder (valid 10 mins).
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleAutoFillOtp(devOtpCode || '123456')}
-                        style={{
-                          background: '#059669',
-                          color: '#ffffff',
-                          border: 'none',
-                          borderRadius: '6px',
-                          padding: '0.3rem 0.6rem',
-                          fontSize: '0.72rem',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          flexShrink: 0,
-                          boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
-                        }}
-                      >
-                        <Sparkles size={12} />
-                        <span>Auto-fill ({devOtpCode || '123456'})</span>
-                      </button>
-                    </div>
-
                     <div className="otp-boxes-grid">
                       {otpDigits.map((digit, idx) => (
                         <input
@@ -850,252 +773,69 @@ export const Login = ({ defaultTab = 'login' }) => {
         )}
 
         {/* =========================================================
-            VIEW 2: SIGN IN (PASSWORD OR 1-CLICK EMAIL OTP)
+            VIEW 2: SIGN IN (CREDENTIALS & FORGOT PASSWORD)
            ========================================================= */}
         {mode === 'login' && (
-          <div>
-            {/* Sub-tab: Password vs Email OTP */}
-            <div style={{ display: 'flex', gap: '0.4rem', marginBottom: '1.1rem' }}>
-              <button
-                type="button"
-                onClick={() => {
-                  setSignInMethod('password');
-                  setOtpSent(false);
-                  setError('');
-                }}
-                style={{
-                  flex: 1,
-                  padding: '0.45rem',
-                  fontSize: '0.8rem',
-                  fontWeight: 600,
-                  borderRadius: '7px',
-                  border: '1px solid',
-                  borderColor: signInMethod === 'password' ? '#10b981' : '#e2e8f0',
-                  background: signInMethod === 'password' ? '#ecfdf5' : '#ffffff',
-                  color: signInMethod === 'password' ? '#065f46' : '#64748b',
-                  cursor: 'pointer'
-                }}
-              >
-                Password Sign In
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setSignInMethod('otp');
-                  setOtpSent(false);
-                  setError('');
-                }}
-                style={{
-                  flex: 1,
-                  padding: '0.45rem',
-                  fontSize: '0.8rem',
-                  fontWeight: 600,
-                  borderRadius: '7px',
-                  border: '1px solid',
-                  borderColor: signInMethod === 'otp' ? '#10b981' : '#e2e8f0',
-                  background: signInMethod === 'otp' ? '#ecfdf5' : '#ffffff',
-                  color: signInMethod === 'otp' ? '#065f46' : '#64748b',
-                  cursor: 'pointer'
-                }}
-              >
-                Sign In with Email OTP
-              </button>
+          <form onSubmit={handlePasswordLogin} className="auth-form">
+            <div className="form-group">
+              <label className="form-label">Email or Username</label>
+              <div className="input-icon-wrap">
+                <Mail className="input-icon" size={16} />
+                <input
+                  type="email"
+                  name="email"
+                  required
+                  value={formData.email}
+                  onChange={handleChange}
+                  placeholder="student@campus.edu"
+                  className="auth-input"
+                />
+              </div>
             </div>
 
-            {/* Standard Password Login Form */}
-            {signInMethod === 'password' ? (
-              <form onSubmit={handlePasswordLogin} className="auth-form">
-                <div className="form-group">
-                  <label className="form-label">Email Address</label>
-                  <div className="input-icon-wrap">
-                    <Mail className="input-icon" size={16} />
-                    <input
-                      type="email"
-                      name="email"
-                      required
-                      value={formData.email}
-                      onChange={handleChange}
-                      placeholder="student@campus.edu"
-                      className="auth-input"
-                    />
-                  </div>
-                </div>
-
-                <div className="form-group">
-                  <div className="form-label-row">
-                    <label className="form-label">Password</label>
-                    <button
-                      type="button"
-                      onClick={() => handleTabSwitch('forgot')}
-                      className="forgot-link-btn"
-                    >
-                      Forgot password?
-                    </button>
-                  </div>
-
-                  <div className="input-icon-wrap">
-                    <Lock className="input-icon" size={16} />
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      name="password"
-                      required
-                      value={formData.password}
-                      onChange={handleChange}
-                      placeholder="••••••••"
-                      className="auth-input"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="input-password-toggle"
-                      title={showPassword ? 'Hide password' : 'Show password'}
-                    >
-                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                    </button>
-                  </div>
-                </div>
-
+            <div className="form-group">
+              <div className="form-label-row">
+                <label className="form-label">Password</label>
                 <button
-                  type="submit"
-                  disabled={loading}
-                  className="btn-submit-primary"
+                  type="button"
+                  onClick={() => handleTabSwitch('forgot')}
+                  className="forgot-link-btn"
                 >
-                  <span>{loading ? 'Authenticating...' : 'Sign In'}</span>
-                  <ArrowRight size={16} />
+                  Forgot password?
                 </button>
-              </form>
-            ) : (
-              /* Email OTP Login Form */
-              <div className="auth-form">
-                <div className="form-group">
-                  <label className="form-label">Registered Email</label>
-                  <div className="input-icon-wrap">
-                    <Mail className="input-icon" size={16} />
-                    <input
-                      type="email"
-                      name="email"
-                      required
-                      value={formData.email}
-                      onChange={handleChange}
-                      placeholder="you@campus.edu"
-                      className="auth-input"
-                      disabled={otpSent}
-                    />
-                  </div>
-
-                  {!otpSent ? (
-                    <button
-                      type="button"
-                      onClick={() => handleSendOtp('LOGIN')}
-                      disabled={otpSending || !formData.email}
-                      className="btn-send-otp"
-                      style={{ alignSelf: 'flex-start', marginTop: '0.5rem' }}
-                    >
-                      <Mail size={13} />
-                      <span>{otpSending ? 'Sending Code...' : 'Send Sign In Code'}</span>
-                    </button>
-                  ) : (
-                    <div style={{ marginTop: '0.4rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <span style={{ fontSize: '0.75rem', color: '#059669', fontWeight: 600 }}>
-                        Code sent to {formData.email}
-                      </span>
-                      <button
-                        type="button"
-                        disabled={countdown > 0 || otpSending}
-                        onClick={() => handleSendOtp('LOGIN')}
-                        className="btn-resend-link"
-                      >
-                        <RotateCw size={11} className={otpSending ? 'animate-spin' : ''} />
-                        <span>{countdown > 0 ? `Resend in ${countdown}s` : 'Resend Code'}</span>
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                {otpSent && (
-                  <>
-                    <div className="otp-verification-card">
-                      <div className="otp-card-header">
-                        <h4>
-                          <KeyRound size={16} color="#059669" />
-                          Enter 6-Digit Sign In Code
-                        </h4>
-                        <p>Check your inbox or spam folder for the one-time code.</p>
-                      </div>
-
-                      {/* Live SMTP Dispatch Status & Quick Auto-fill Banner */}
-                      <div style={{
-                        background: '#ecfdf5',
-                        border: '1px solid #a7f3d0',
-                        borderRadius: '8px',
-                        padding: '0.5rem 0.75rem',
-                        marginBottom: '0.85rem',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: '0.5rem'
-                      }}>
-                        <div style={{ fontSize: '0.75rem', color: '#065f46', lineHeight: 1.3 }}>
-                          <strong>📩 Dispatched via SMTP</strong>
-                          <span style={{ display: 'block', color: '#047857', fontSize: '0.7rem' }}>
-                            Check Inbox &amp; Spam folder (valid 10 mins).
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleAutoFillOtp(devOtpCode || '123456')}
-                          style={{
-                            background: '#059669',
-                            color: '#ffffff',
-                            border: 'none',
-                            borderRadius: '6px',
-                            padding: '0.3rem 0.6rem',
-                            fontSize: '0.72rem',
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            flexShrink: 0,
-                            boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
-                          }}
-                        >
-                          <Sparkles size={12} />
-                          <span>Auto-fill ({devOtpCode || '123456'})</span>
-                        </button>
-                      </div>
-
-                      <div className="otp-boxes-grid">
-                        {otpDigits.map((digit, idx) => (
-                          <input
-                            key={idx}
-                            ref={(el) => (otpInputRefs.current[idx] = el)}
-                            type="text"
-                            inputMode="numeric"
-                            maxLength={1}
-                            value={digit}
-                            onChange={(e) => handleOtpBoxChange(idx, e.target.value)}
-                            onKeyDown={(e) => handleOtpKeyDown(idx, e)}
-                            className={`otp-digit-box ${digit ? 'filled' : ''}`}
-                          />
-                        ))}
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleLoginWithOtp()}
-                      disabled={loading || currentOtp.length !== 6}
-                      className="btn-submit-primary"
-                    >
-                      <span>{loading ? 'Verifying...' : 'Sign In with Code'}</span>
-                      <ArrowRight size={16} />
-                    </button>
-                  </>
-                )}
               </div>
-            )}
-          </div>
+
+              <div className="input-icon-wrap">
+                <Lock className="input-icon" size={16} />
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  name="password"
+                  required
+                  value={formData.password}
+                  onChange={handleChange}
+                  placeholder="••••••••"
+                  className="auth-input"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="input-password-toggle"
+                  title={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="btn-submit-primary"
+            >
+              <span>{loading ? 'Authenticating...' : 'Sign In'}</span>
+              <ArrowRight size={16} />
+            </button>
+          </form>
         )}
 
         {/* =========================================================
@@ -1247,48 +987,6 @@ export const Login = ({ defaultTab = 'login' }) => {
                     >
                       <Edit3 size={12} />
                       <span>Edit email / details</span>
-                    </button>
-                  </div>
-
-                  {/* Live SMTP Dispatch Status & Quick Auto-fill Banner */}
-                  <div style={{
-                    background: '#ecfdf5',
-                    border: '1px solid #a7f3d0',
-                    borderRadius: '8px',
-                    padding: '0.5rem 0.75rem',
-                    marginBottom: '0.85rem',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '0.5rem'
-                  }}>
-                    <div style={{ fontSize: '0.75rem', color: '#065f46', lineHeight: 1.3 }}>
-                      <strong>📩 Dispatched via SMTP</strong>
-                      <span style={{ display: 'block', color: '#047857', fontSize: '0.7rem' }}>
-                        Check Inbox &amp; Spam folder (valid 10 mins).
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleAutoFillOtp(devOtpCode || '123456')}
-                      style={{
-                        background: '#059669',
-                        color: '#ffffff',
-                        border: 'none',
-                        borderRadius: '6px',
-                        padding: '0.3rem 0.6rem',
-                        fontSize: '0.72rem',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                        flexShrink: 0,
-                        boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
-                      }}
-                    >
-                      <Sparkles size={12} />
-                      <span>Auto-fill ({devOtpCode || '123456'})</span>
                     </button>
                   </div>
 

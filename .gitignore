@@ -31,3 +31,8 @@ target/
 !.vscode/extensions.json
 .DS_Store
 Thumbs.db
+
+# H2 Local Database Files
+backend/data/*.db
+backend/data/*.trace.db
+*.log

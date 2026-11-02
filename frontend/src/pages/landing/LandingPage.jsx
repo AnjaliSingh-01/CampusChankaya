@@ -13,7 +13,7 @@ import { CampusConversionBanner } from './components/CampusConversionBanner';
 import { FooterSection } from './components/FooterSection';
 import { SearchModal } from './components/SearchModal';
 import { DemoModal } from './components/DemoModal';
-import { X, ShieldCheck, ArrowRight } from 'lucide-react';
+import { X, ShieldCheck, ArrowRight, CheckCircle2, Code2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export const LandingPage = () => {
@@ -48,13 +48,16 @@ export const LandingPage = () => {
 
   return (
     <div className="landing-page-root">
-      {/* 1. Top Telemetry AST Engine Strip */}
+      {/* 1. Top Telemetry Announcement Strip */}
       <TopPromoBanner />
 
-      {/* 2. Main Navigation Bar */}
-      <LandingNavbar onOpenSearch={() => setSearchOpen(true)} />
+      {/* 2. Main Navigation Bar with Search and 1-Click Portals */}
+      <LandingNavbar 
+        onOpenSearch={() => setSearchOpen(true)} 
+        onOpenDemo={() => setDemoOpen(true)} 
+      />
 
-      {/* 3. Hero Section (Centered text + Performance Graph Mockup below) */}
+      {/* 3. Hero Section (Interactive Bézier Track Performance Graph) */}
       <HeroSection onOpenDemo={() => setDemoOpen(true)} />
 
       {/* 4. Verified Sandboxes & Clearance Metrics Strip with Score Animation */}
@@ -63,10 +66,10 @@ export const LandingPage = () => {
       {/* 5. Platform Pillars (Academic Rigor & Enterprise Proof) */}
       <SolutionsSection onSelectSolution={(sol) => setSelectedSolution(sol)} />
 
-      {/* 6. Talent Spotlight & MicroVM Traces */}
+      {/* 6. Placement Funnel & Stage Telemetry */}
       <WhyChooseUsSection onOpenDemo={() => setDemoOpen(true)} />
 
-      {/* 7. Live Proctoring & Telemetry Pipeline (Dark Slate Stream) */}
+      {/* 7. Live Proctoring & Placement Department Pipeline */}
       <LivePipelineSection onOpenDemo={() => setDemoOpen(true)} />
 
       {/* 8. Institutional Validation Testimonials Grid */}
@@ -85,41 +88,98 @@ export const LandingPage = () => {
       {/* Solution Detail Modal */}
       {selectedSolution && (
         <div className="modal-overlay" onClick={() => setSelectedSolution(null)}>
-          <div className="modal-content-box" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '600px' }}>
-            <button className="modal-close-btn" onClick={() => setSelectedSolution(null)}>
+          <div 
+            className="modal-content-box" 
+            onClick={(e) => e.stopPropagation()} 
+            style={{ 
+              maxWidth: '620px',
+              background: '#ffffff',
+              borderRadius: '24px',
+              padding: '2rem',
+              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+              border: '1px solid #e2e8f0'
+            }}
+          >
+            <button 
+              className="modal-close-btn" 
+              onClick={() => setSelectedSolution(null)}
+              style={{ background: '#f1f5f9', color: '#475569', borderRadius: '50%', padding: '0.4rem' }}
+            >
               <X size={18} />
             </button>
             
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: '#ecfdf5', color: '#059669', padding: '0.25rem 0.75rem', borderRadius: 'var(--radius-full)', fontSize: '0.75rem', fontWeight: 800, marginBottom: '1rem' }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: '#ecfdf5', color: '#059669', padding: '0.25rem 0.75rem', borderRadius: '9999px', fontSize: '0.75rem', fontWeight: 800, marginBottom: '1rem', border: '1px solid #a7f3d0' }}>
               <ShieldCheck size={14} />
               <span>{selectedSolution.tag || 'Platform Pillar'}</span>
             </div>
 
-            <h3 style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0f172a', marginBottom: '1rem' }}>
+            <h3 style={{ fontSize: '1.65rem', fontWeight: 900, color: '#0f172a', marginBottom: '0.85rem', letterSpacing: '-0.02em' }}>
               {selectedSolution.title}
             </h3>
 
-            <p style={{ color: '#475569', lineHeight: 1.6, fontSize: '0.95rem', marginBottom: '1.75rem' }}>
-              {selectedSolution.desc} CampusChanakya combines JVM execution verification with real-time anti-cheat telemetry to provide tamper-resistant proof of student technical competencies.
+            <p style={{ color: '#475569', lineHeight: 1.6, fontSize: '0.92rem', marginBottom: '1.25rem' }}>
+              {selectedSolution.desc} CampusChanakya pairs automated compiler evaluations with real-time biometric and keystroke cadence proctoring to deliver transparent, reproducible placement readiness.
             </p>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem' }}>
+            <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '1rem', marginBottom: '1.5rem' }}>
+              <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#0f172a', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                <Code2 size={14} color="#059669" />
+                <span>Academic &amp; Placement Verification Standards</span>
+              </div>
+              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                <li style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.78rem', color: '#475569' }}>
+                  <CheckCircle2 size={13} color="#059669" />
+                  <span>100% Deterministic evaluation via OpenJDK 21 execution sandboxes</span>
+                </li>
+                <li style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.78rem', color: '#475569' }}>
+                  <CheckCircle2 size={13} color="#059669" />
+                  <span>Zero false-positive anti-cheat strike tracking for tab defocus</span>
+                </li>
+                <li style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.78rem', color: '#475569' }}>
+                  <CheckCircle2 size={13} color="#059669" />
+                  <span>Direct candidate shortlisting for verified corporate drives</span>
+                </li>
+              </ul>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
               <button 
                 onClick={() => setSelectedSolution(null)} 
-                className="btn-hero-secondary"
-                style={{ padding: '0.6rem 1.25rem', fontSize: '0.875rem' }}
+                style={{
+                  padding: '0.6rem 1.25rem',
+                  background: '#f1f5f9',
+                  color: '#334155',
+                  border: '1px solid #cbd5e1',
+                  borderRadius: '10px',
+                  fontSize: '0.85rem',
+                  fontWeight: 700,
+                  cursor: 'pointer'
+                }}
               >
                 Close
               </button>
-              <Link 
-                to="/login" 
-                onClick={() => setSelectedSolution(null)} 
-                className="btn-get-started"
-                style={{ padding: '0.6rem 1.25rem', fontSize: '0.875rem' }}
+              <button
+                onClick={() => {
+                  setSelectedSolution(null);
+                  setDemoOpen(true);
+                }}
+                style={{
+                  padding: '0.6rem 1.25rem',
+                  background: '#059669',
+                  color: '#ffffff',
+                  border: 'none',
+                  borderRadius: '10px',
+                  fontSize: '0.85rem',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.45rem'
+                }}
               >
-                <span>Launch Sandbox Now</span>
-                <ArrowRight size={14} />
-              </Link>
+                <span>Launch Interactive Demo</span>
+                <ArrowRight size={15} />
+              </button>
             </div>
           </div>
         </div>

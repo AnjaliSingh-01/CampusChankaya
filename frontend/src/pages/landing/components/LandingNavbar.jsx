@@ -1,24 +1,29 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, GraduationCap, Menu, X } from 'lucide-react';
+import { Search, GraduationCap, Menu, X, Sparkles, ArrowRight } from 'lucide-react';
 
-export const LandingNavbar = ({ onOpenSearch }) => {
+export const LandingNavbar = ({ onOpenSearch, onOpenDemo }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('Home');
 
   const navItems = [
-    { label: 'Home', href: '#home' },
-    { label: 'Products', href: '#solutions' },
-    { label: 'Solutions', href: '#solutions' },
-    { label: 'Portals', href: '#pricing' },
-    { label: 'About', href: '#why-us' },
-    { label: 'Contact', href: '#footer' },
+    { label: 'Home', href: '#home', type: 'anchor' },
+    { label: 'Skill Benchmarks', href: '#solutions', type: 'anchor' },
+    { label: 'Placement Pipeline', href: '#why-us', type: 'anchor' },
+    { label: 'Live Analytics', href: '#placement-stats', type: 'anchor' },
+    { label: 'Portals & Viva', href: '#demo-console', type: 'demo' },
   ];
 
-  const handleNavClick = (label, href) => {
-    setActiveTab(label);
+  const handleNavClick = (item) => {
+    setActiveTab(item.label);
     setMobileMenuOpen(false);
-    const element = document.querySelector(href);
+
+    if (item.type === 'demo') {
+      if (onOpenDemo) onOpenDemo();
+      return;
+    }
+
+    const element = document.querySelector(item.href);
     if (element) {
       element.scrollIntoView({ behavior: 'smooth' });
     }
@@ -47,9 +52,12 @@ export const LandingNavbar = ({ onOpenSearch }) => {
                 className={`nav-link ${activeTab === item.label ? 'active' : ''}`}
                 onClick={(e) => {
                   e.preventDefault();
-                  handleNavClick(item.label, item.href);
+                  handleNavClick(item);
                 }}
               >
+                {item.label === 'Portals & Viva' && (
+                  <Sparkles size={13} color="#059669" style={{ display: 'inline', marginRight: '4px' }} />
+                )}
                 {item.label}
               </a>
             </li>
@@ -58,7 +66,7 @@ export const LandingNavbar = ({ onOpenSearch }) => {
 
         {/* Right Actions */}
         <div className="nav-actions">
-          {/* Search Pill Input Matching User Reference */}
+          {/* Search Pill Input */}
           <div 
             className="nav-search-input-pill"
             onClick={onOpenSearch}
@@ -72,9 +80,13 @@ export const LandingNavbar = ({ onOpenSearch }) => {
             Sign In
           </Link>
 
-          <Link to="/signup" className="btn-get-started-pill">
-            Get Started
-          </Link>
+          <button 
+            onClick={onOpenDemo}
+            className="btn-get-started-pill"
+            style={{ cursor: 'pointer', border: 'none' }}
+          >
+            Launch Portals
+          </button>
 
           <button 
             className="mobile-menu-btn"

@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import client from '../../api/client';
 import {
   Briefcase,
   Building2,
@@ -14,7 +15,8 @@ import {
   X,
   Target,
   ExternalLink,
-  Award
+  Award,
+  RefreshCw
 } from 'lucide-react';
 
 const DEFAULT_JOBS = [
@@ -28,7 +30,7 @@ const DEFAULT_JOBS = [
     minCgpa: 8.0,
     requiredSkills: ['Java Core', 'Spring Boot', 'Cloud Architecture', 'Data Structures & Algorithms'],
     deadline: 'Nov 04, 2026',
-    description: 'Build hyper-scalable distributed control planes for Google Cloud Platform. High focus on polymorphic strategy patterns, thread safety, and latency invariants.'
+    description: 'Build scalable distributed control planes for Google Cloud Platform. High focus on polymorphic strategy patterns, thread safety, and latency invariants.'
   },
   {
     id: 2,
@@ -88,9 +90,52 @@ const JobMarketplaceSection = ({ user, profile, appliedJobs, onApplyJob }) => {
   const [applyModalOpen, setApplyModalOpen] = useState(false);
   const [coverNote, setCoverNote] = useState('');
   const [applying, setApplying] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   const studentCgpa = parseFloat(profile?.cgpa || user?.cgpa || 0);
   const verifiedSkills = profile?.verifiedSkills || [];
+
+  // Fetch live jobs from backend & merge with curated benchmarks
+  useEffect(() => {
+    fetchBackendJobs();
+  }, []);
+
+  const fetchBackendJobs = async () => {
+    setRefreshing(true);
+    try {
+      const res = await client.get('/jobs');
+      if (res.data && Array.isArray(res.data) && res.data.length > 0) {
+        // Map backend jobs to match view model
+        const backendJobsFormatted = res.data.map(bj => ({
+          id: bj.id,
+          title: bj.title,
+          company: bj.company || 'Enterprise Partner',
+          location: bj.location || 'Bengaluru / Hybrid',
+          package: bj.salaryPackage || '14.0 LPA - 18.0 LPA',
+          type: 'Corporate Placement',
+          minCgpa: bj.minCgpa || 7.0,
+          requiredSkills: Array.isArray(bj.requiredSkills) 
+            ? bj.requiredSkills 
+            : (typeof bj.requiredSkills === 'string' ? bj.requiredSkills.split(',').map(s => s.trim()) : ['Java Core', 'Spring Boot']),
+          deadline: 'Dec 01, 2026',
+          description: bj.description || 'Verified placement vacancy posted by verified recruiter.'
+        }));
+
+        // Combine backend jobs first, then default jobs (avoid ID clashes)
+        const combined = [...backendJobsFormatted];
+        DEFAULT_JOBS.forEach(dj => {
+          if (!combined.some(c => c.id === dj.id || c.title.toLowerCase() === dj.title.toLowerCase())) {
+            combined.push(dj);
+          }
+        });
+        setJobs(combined);
+      }
+    } catch (e) {
+      console.warn('Real jobs fetch fallback to defaults:', e);
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const calculateAtsScore = (job) => {
     if (studentCgpa === 0 && verifiedSkills.length === 0) return 0;
@@ -102,29 +147,36 @@ const JobMarketplaceSection = ({ user, profile, appliedJobs, onApplyJob }) => {
       score -= 20;
     }
     // Skill match bonus
-    const matched = job.requiredSkills.filter(req =>
+    const reqList = Array.isArray(job.requiredSkills) ? job.requiredSkills : [];
+    const matched = reqList.filter(req =>
       verifiedSkills.some(v => v.toLowerCase().includes(req.toLowerCase()) || req.toLowerCase().includes(v.toLowerCase()))
     ).length;
 
-    score += Math.round((matched / Math.max(1, job.requiredSkills.length)) * 30);
+    score += Math.round((matched / Math.max(1, reqList.length)) * 30);
     return Math.min(100, Math.max(0, score));
   };
 
   const handleOpenApply = (job) => {
     setSelectedJob(job);
-    setCoverNote(`I am excited to apply for the ${job.title} position at ${job.company}. My academic CGPA is ${studentCgpa} and I hold verified credentials in ${job.requiredSkills.slice(0, 2).join(' and ')}.`);
+    const reqSkillsSample = Array.isArray(job.requiredSkills) ? job.requiredSkills.slice(0, 2).join(' and ') : 'Java & Spring Boot';
+    setCoverNote(`I am excited to apply for the ${job.title} position at ${job.company}. My academic CGPA is ${studentCgpa} and I hold verified credentials in ${reqSkillsSample}.`);
     setApplyModalOpen(true);
   };
 
-  const handleConfirmApply = () => {
+  const handleConfirmApply = async () => {
     if (!selectedJob) return;
     setApplying(true);
     const score = calculateAtsScore(selectedJob);
-    setTimeout(() => {
-      onApplyJob(selectedJob.id, score);
+    try {
+      if (onApplyJob) {
+        await onApplyJob(selectedJob.id, score);
+      }
+    } catch (err) {
+      console.warn('Apply job notice:', err);
+    } finally {
       setApplying(false);
       setApplyModalOpen(false);
-    }, 600);
+    }
   };
 
   const filteredJobs = jobs.filter((job) => {
@@ -136,7 +188,7 @@ const JobMarketplaceSection = ({ user, profile, appliedJobs, onApplyJob }) => {
   });
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="space-y-6 animate-fade-in font-sans">
       {/* Top Banner Header */}
       <div className="p-6 rounded-3xl bg-white border border-slate-200/80 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-5">
         <div>
@@ -154,6 +206,14 @@ const JobMarketplaceSection = ({ user, profile, appliedJobs, onApplyJob }) => {
         </div>
 
         <div className="flex items-center gap-3">
+          <button
+            onClick={fetchBackendJobs}
+            disabled={refreshing}
+            className="p-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 transition-colors"
+            title="Refresh vacancies from database"
+          >
+            <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin text-purple-600' : ''}`} />
+          </button>
           <div className="text-right">
             <span className="text-[11px] font-bold text-slate-400 uppercase">Applied Drives</span>
             <p className="text-lg font-black text-purple-700">{Object.keys(appliedJobs || {}).length} Open</p>
@@ -255,7 +315,7 @@ const JobMarketplaceSection = ({ user, profile, appliedJobs, onApplyJob }) => {
                 {/* Required Skills tags */}
                 <div className="flex flex-wrap items-center gap-1.5 pt-1">
                   <span className="text-[10px] font-bold uppercase text-slate-400 mr-1">Required:</span>
-                  {job.requiredSkills.map((req, i) => {
+                  {(Array.isArray(job.requiredSkills) ? job.requiredSkills : []).map((req, i) => {
                     const hasSkill = verifiedSkills.some(v => v.toLowerCase().includes(req.toLowerCase()) || req.toLowerCase().includes(v.toLowerCase()));
                     return (
                       <span

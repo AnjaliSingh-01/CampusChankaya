@@ -415,13 +415,19 @@
   box-shadow: 0 2px 8px rgba(5, 150, 105, 0.15);
 }
 
-.corner-demo-sparkle {
-  font-size: 0.82rem;
-  line-height: 1;
+.corner-demo-user-icon {
+  color: #64748b;
+  transition: color 0.15s ease;
+}
+
+.corner-demo-btn:hover .corner-demo-user-icon,
+.corner-demo-btn.active .corner-demo-user-icon {
+  color: #059669;
 }
 
 .corner-demo-text {
   letter-spacing: -0.01em;
+  font-weight: 700;
 }
 
 .corner-demo-chevron {
@@ -522,21 +528,23 @@
   border-color: #a7f3d0;
 }
 
-.corner-item-emoji {
-  font-size: 1.15rem;
+.corner-item-icon-box {
   width: 32px;
   height: 32px;
-  background: #f1f5f9;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
   border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  transition: transform 0.15s ease;
+  transition: all 0.15s ease;
 }
 
-.corner-demo-item:hover .corner-item-emoji {
-  transform: scale(1.08);
+.corner-demo-item:hover .corner-item-icon-box {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
 .corner-item-content {
