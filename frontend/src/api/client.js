@@ -1,0 +1,79 @@
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api';
+
+/**
+ * Native Fetch-based API client with automatic JWT token attachment
+ * and Axios-compatible interface (client.get, client.post, res.data, err.response).
+ */
+const client = {
+  async request(endpoint, options = {}) {
+    const token = localStorage.getItem('token');
+    const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
+    const headers = {
+      ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(options.headers || {}),
+    };
+
+    if (isFormData && headers['Content-Type']) {
+      delete headers['Content-Type'];
+    }
+
+    const res = await fetch(`${API_BASE_URL}${endpoint}`, {
+      ...options,
+      headers,
+    });
+
+    if (res.status === 401 && window.location.pathname !== '/login') {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.location.href = '/login';
+    }
+
+    const data = await res.json().catch(() => null);
+
+    if (!res.ok) {
+      const error = new Error(data?.message || `Request failed with status ${res.status}`);
+      error.response = { status: res.status, data };
+      throw error;
+    }
+
+    return { data, status: res.status };
+  },
+
+  get(endpoint, options) {
+    return this.request(endpoint, { method: 'GET', ...options });
+  },
+
+  post(endpoint, body, options = {}) {
+    const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
+    return this.request(endpoint, {
+      method: 'POST',
+      body: isFormData ? body : (body ? JSON.stringify(body) : undefined),
+      ...options,
+    });
+  },
+
+  put(endpoint, body, options = {}) {
+    const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
+    return this.request(endpoint, {
+      method: 'PUT',
+      body: isFormData ? body : (body ? JSON.stringify(body) : undefined),
+      ...options,
+    });
+  },
+
+  patch(endpoint, body, options = {}) {
+    const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
+    return this.request(endpoint, {
+      method: 'PATCH',
+      body: isFormData ? body : (body ? JSON.stringify(body) : undefined),
+      ...options,
+    });
+  },
+
+  delete(endpoint, options) {
+    return this.request(endpoint, { method: 'DELETE', ...options });
+  },
+};
+
+export default client;
