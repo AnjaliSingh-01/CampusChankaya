@@ -192,7 +192,6 @@ public class GeminiAiServiceImpl implements GeminiAiService {
     @Override
     public AiVivaEvaluateResponse evaluateAnswer(AiVivaEvaluateRequest request) {
         String answer = request.resolveAnswer();
-        String lower = answer.toLowerCase().trim();
         String topic = (request.getTopic() != null && !request.getTopic().isBlank()) ? request.getTopic().trim() : "Software Architecture & Invariants";
         String question = (request.getQuestion() != null && !request.getQuestion().isBlank()) ? request.getQuestion().trim() : "Technical Interview Question";
 

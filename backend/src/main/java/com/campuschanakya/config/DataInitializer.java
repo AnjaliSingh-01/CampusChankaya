@@ -176,7 +176,7 @@ public class DataInitializer implements CommandLineRunner {
                 projectRepository.save(microProject1);
                 projectRepository.save(microProject2);
                 projectRepository.save(macroProject1);
-                Project savedMacro2 = projectRepository.save(macroProject2);
+                projectRepository.save(macroProject2);
 
                 // Seed sample PR submission for Alumni Review Sandbox
                 if (projectSubmissionRepository.count() == 0) {

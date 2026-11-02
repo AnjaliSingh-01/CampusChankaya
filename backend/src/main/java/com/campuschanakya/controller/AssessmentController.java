@@ -17,7 +17,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -43,7 +42,6 @@ public class AssessmentController {
     private final UserRepository userRepository;
     private final SkillRepository skillRepository;
     private final AssessmentRepository assessmentRepository;
-    private final StudentProfileRepository studentProfileRepository;
     private final RedemptionService redemptionService;
     private final com.campuschanakya.service.StudentTelemetryService studentTelemetryService;
 

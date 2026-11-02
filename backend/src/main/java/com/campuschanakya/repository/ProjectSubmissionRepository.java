@@ -5,8 +5,6 @@ import com.campuschanakya.model.ProjectSubmission;
 import com.campuschanakya.model.SubmissionStatus;
 import com.campuschanakya.model.User;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
-
 import java.util.List;
 import java.util.Optional;
 
@@ -15,7 +13,6 @@ import java.util.Optional;
  * PROJECT SUBMISSION REPOSITORY
  * ============================================================================
  */
-@Repository
 public interface ProjectSubmissionRepository extends JpaRepository<ProjectSubmission, Long> {
 
     List<ProjectSubmission> findByProjectId(Long projectId);

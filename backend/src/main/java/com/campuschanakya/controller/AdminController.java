@@ -22,7 +22,6 @@ public class AdminController {
     private final UserRepository userRepository;
     private final AssessmentRepository assessmentRepository;
     private final JobRepository jobRepository;
-    private final ProjectRepository projectRepository;
     private final StudentProfileRepository profileRepository;
     private final RedemptionPlanRepository redemptionRepository;
 
