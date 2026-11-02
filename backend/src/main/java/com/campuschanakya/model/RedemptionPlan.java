@@ -31,7 +31,7 @@ public class RedemptionPlan extends BaseEntity {
     @com.fasterxml.jackson.annotation.JsonIgnore
     private User student;
 
-    @Column(name = "weak_tags", nullable = false)
+    @Column(name = "weak_tags", columnDefinition = "TEXT", nullable = false)
     private String weakTags;
 
     @Lob

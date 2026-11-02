@@ -1903,31 +1903,44 @@ export const StudentDashboard = () => {
     } catch (err) {
       const text = studentAnswer.trim();
       const lower = text.toLowerCase();
-      const words = text.split(/\s+/).filter(Boolean);
-      const isGreeting = words.length < 4 || /^(hi|hello|hey|yo|sup|test|ok|bye|no|yes)[.!?, ]*$/i.test(lower);
+      const words = text.split(/[\s,;:.!?]+/).filter(Boolean);
+      const uniqueWords = new Set(words);
 
-      const score = isGreeting ? 8 : Math.min(85, Math.max(15, Math.round(words.length * 2.2)));
+      const fillerList = ['hi', 'hello', 'hey', 'yo', 'sup', 'test', 'testing', 'ok', 'okay', 'bye', 'goodbye', 'yes', 'no', 'idk', 'none', 'nothing', 'sir', 'madam', 'please', 'thanks', 'thank', 'you', 'welcome', 'morning', 'evening', 'fine', 'good', 'how', 'are', 'am', 'i', 'here', 'there', 'what', 'so', 'haha'];
+      const fillerCount = words.filter(w => fillerList.includes(w)).length;
+      const isRepeatedSpam = words.length >= 3 && uniqueWords.size <= 2;
+      const isGreetingOrSpam = words.length < 3 || isRepeatedSpam || (words.length > 0 && (fillerCount / words.length) >= 0.55);
+
+      const kws = ['vtable', 'dispatch', 'polymorph', 'override', 'dynamic', 'runtime', 'virtual', 'volatile', 'barrier', 'cas', 'atomic', 'lock', 'thread', 'transaction', 'rollback', 'jpa', 'heap', 'stack', 'solid', 'pattern', 'encapsulat', 'private'];
+      let matched = 0;
+      kws.forEach(k => { if (lower.includes(k)) matched++; });
+
+      const hasZeroTechnicalConcepts = matched === 0;
+      const score = (isGreetingOrSpam || hasZeroTechnicalConcepts) ? 0 : Math.min(85, Math.max(20, Math.round(words.length * 2.2) + matched * 5));
       const passed = score >= 75;
 
       const resObj = {
-        verdict: isGreeting ? 'DISQUALIFIED' : (passed ? 'GOOD' : 'NEEDS_WORK'),
-        grade: isGreeting ? 'F (Disqualified)' : (passed ? 'A (Qualified)' : 'C (Needs Work)'),
+        verdict: (isGreetingOrSpam || hasZeroTechnicalConcepts) ? 'DISQUALIFIED' : (passed ? 'GOOD' : 'NEEDS_WORK'),
+        grade: (isGreetingOrSpam || hasZeroTechnicalConcepts) ? 'F (0/100 - Zero Marks / Disqualified)' : (passed ? 'A (Qualified)' : 'C (Needs Work)'),
         passed: passed,
         overallScore: score,
         technicalAccuracyScore: score,
-        oopAlignmentScore: isGreeting ? 5 : (lower.includes('encapsulat') || lower.includes('private') ? 85 : 40),
-        placementReadinessScore: isGreeting ? 5 : (lower.includes('thread') || lower.includes('lock') || lower.includes('vtable') ? 80 : 35),
-        feedbackSummary: isGreeting
-          ? "Submitted answer was a greeting ('" + text + "') with no technical content. Viva disqualified."
-          : `Candidate provided a ${words.length}-word response. Demonstrated basic awareness but needs concrete invariant analysis.`,
-        keyStrengths: isGreeting ? ['Attempted interaction'] : ['Attempted to articulate the mechanism'],
-        areasOfImprovement: isGreeting
-          ? ['Answer the question directly. Explain the runtime mechanics and provide a code example.']
+        oopAlignmentScore: (isGreetingOrSpam || hasZeroTechnicalConcepts) ? 0 : (lower.includes('encapsulat') || lower.includes('private') ? 85 : 40),
+        placementReadinessScore: (isGreetingOrSpam || hasZeroTechnicalConcepts) ? 0 : (lower.includes('thread') || lower.includes('lock') || lower.includes('vtable') ? 80 : 35),
+        feedbackSummary: isGreetingOrSpam
+          ? "Submitted answer was a greeting or repeated words ('" + (text.length > 30 ? text.substring(0, 30) + "..." : text) + "') with no technical content. Zero marks (0/100) awarded."
+          : (hasZeroTechnicalConcepts
+            ? "Submitted answer did not contain any relevant technical concepts or invariants. Zero marks (0/100) awarded."
+            : `Candidate provided a ${words.length}-word response addressing core invariants.`),
+        keyStrengths: (isGreetingOrSpam || hasZeroTechnicalConcepts) ? ['No technical content identified'] : ['Attempted to articulate the mechanism'],
+        areasOfImprovement: (isGreetingOrSpam || hasZeroTechnicalConcepts)
+          ? ['Answer the technical question directly. Explain the runtime mechanics and provide code invariants.']
           : ['Connect concepts to real-world latency or memory impacts (heap allocation, garbage collection)', 'Provide a concrete code signature example for full technical marks'],
         recommendedModelAnswer: `In robust Java architecture, invariant protection is achieved by declaring fields private final, rejecting invalid arguments in constructors, and adhering to strict encapsulation.`,
-        providerUsed: 'CampusChanakya Academic Standard Evaluator',
+        providerUsed: 'CampusChanakya Strict Academic Evaluator',
       };
       setEvaluationResult(resObj);
+
       try {
         await client.post('/assessments/record', {
           skillName: 'AI Mock Viva: ' + vivaTopic,

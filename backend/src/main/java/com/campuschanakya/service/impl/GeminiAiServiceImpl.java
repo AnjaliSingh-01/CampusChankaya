@@ -196,45 +196,10 @@ public class GeminiAiServiceImpl implements GeminiAiService {
         String topic = (request.getTopic() != null && !request.getTopic().isBlank()) ? request.getTopic().trim() : "Software Architecture & Invariants";
         String question = (request.getQuestion() != null && !request.getQuestion().isBlank()) ? request.getQuestion().trim() : "Technical Interview Question";
 
-        // 1. Instant Disqualification for Trivial / Greeting / Empty Answers
-        boolean isGreetingOrTrivial = lower.isEmpty()
-                || lower.length() < 15
-                || lower.matches("^(hi|hello|hey|yo|sup|test|ok|okay|bye|no|yes|idk|i don'?t know|none|nothing|good morning|good evening)[.!?, ]*$")
-                || lower.split("\\s+").length < 4;
-
-        if (isGreetingOrTrivial) {
-            log.info("AI Viva detected greeting/trivial answer: '{}'. Rejecting with failing marks.", answer);
-            int trivialScore = Math.min(10, Math.max(0, lower.length() * 2));
-            return AiVivaEvaluateResponse.builder()
-                    .overallScore(trivialScore)
-                    .grade("F (Disqualified - Irrelevant Answer)")
-                    .passed(false)
-                    .verdict("DISQUALIFIED")
-                    .feedback("The submitted response ('" + (answer.length() > 30 ? answer.substring(0, 30) + "..." : answer) + "') is a greeting or off-topic phrase and does not address the technical viva question. Technical interviewers evaluate conceptual invariants, memory mechanisms, and architectural trade-offs.")
-                    .feedbackSummary("Submitted response contains no technical relevance to the question. Disqualified.")
-                    .pillarScores(Map.of(
-                            "Conceptual Clarity", 1,
-                            "Architectural Depth", 1,
-                            "Verbal Articulation", Math.min(4, Math.max(1, lower.length())),
-                            "Production Invariants", 1
-                    ))
-                    .technicalAccuracyScore(trivialScore)
-                    .oopAlignmentScore(5)
-                    .placementReadinessScore(5)
-                    .strengths(List.of("Attempted to submit an answer to the panel."))
-                    .keyStrengths(List.of("Attempted to submit an answer to the panel."))
-                    .weaknessTips(List.of(
-                            "Directly answer the question asked rather than submitting greetings.",
-                            "Explain the underlying runtime mechanism (e.g. JVM vtable dynamic dispatch, memory barriers, or thread safety invariants).",
-                            "Provide a concrete code snippet or architectural diagram."
-                    ))
-                    .areasOfImprovement(List.of(
-                            "Directly answer the question asked rather than submitting greetings.",
-                            "Explain the underlying runtime mechanism and provide code invariants."
-                    ))
-                    .recommendedModelAnswer("In Java, virtual method dispatch uses the object's runtime class vtable on the heap to resolve overriding methods dynamically, ensuring true polymorphism and adhering to the Open/Closed Principle.")
-                    .providerUsed("CampusChanakya Rigorous Evaluator (Instant Gate)")
-                    .build();
+        // 1. Instant Disqualification for Trivial / Greeting / Repeated Word / Empty Answers
+        if (isGreetingOrTrivialOrSpam(answer)) {
+            log.info("AI Viva detected greeting/trivial/repeated answer: '{}'. Rejecting with 0 marks.", answer);
+            return createZeroScoreResponse(answer, topic, "Submitted response contains only greetings, repeated words, or irrelevant filler with zero technical substance.");
         }
 
         // 2. Live Gemini Evaluation for substantive answers
@@ -248,8 +213,9 @@ public class GeminiAiServiceImpl implements GeminiAiService {
                 - Candidate's Answer: "%s"
 
                 STRICT SCORING RUBRIC:
-                1. If the answer is vague, generic, or misses the core question: Score 20-50, verdict "NEEDS_IMPROVEMENT", passed false.
-                2. If the answer is partially correct but misses crucial system invariants: Score 55-70, verdict "NEEDS_IMPROVEMENT", passed false.
+                0. ZERO SCORE RULE (CRITICAL): If the candidate's answer is a greeting (e.g. 'hello', 'hi', repeated 'hello hello hello'), pleasantry, conversational filler, off-topic text, gibberish, or contains NO relevant technical explanation of the question, you MUST award an overallScore of EXACTLY 0 (zero), with all four pillar scores set to 0, passed: false, grade: "F (0/100 - Zero Marks)", verdict: "DISQUALIFIED". Do NOT award any sympathy marks for non-technical words.
+                1. If the answer is vague, generic, or misses the core question: Score 15-40, verdict "NEEDS_IMPROVEMENT", passed false.
+                2. If the answer is partially correct but misses crucial system invariants: Score 50-70, verdict "NEEDS_IMPROVEMENT", passed false.
                 3. If the answer is solid and correctly explains the mechanics: Score 75-85, verdict "GOOD", passed true.
                 4. If the answer is exceptional with deep code/JVM/architecture invariants: Score 86-98, verdict "EXCELLENT", passed true.
 
@@ -262,7 +228,7 @@ public class GeminiAiServiceImpl implements GeminiAiService {
                 Respond STRICTLY in valid JSON with this exact schema (no markdown, no backticks):
                 {
                   "overallScore": <integer 0-100>,
-                  "grade": "<grade string e.g. 'A (Qualified)' or 'C (Needs Work)'>",
+                  "grade": "<grade string e.g. 'A (Qualified)' or 'F (0/100 - Zero Marks)'>",
                   "passed": <boolean true if overallScore >= 75 else false>,
                   "verdict": "<DISQUALIFIED|NEEDS_IMPROVEMENT|GOOD|EXCELLENT>",
                   "conceptualClarityScore": <integer 0-25>,
@@ -277,6 +243,7 @@ public class GeminiAiServiceImpl implements GeminiAiService {
                 """.formatted(topic, question, answer);
 
         String rawResponse = callGeminiWithRotation(prompt, 600);
+
         if (rawResponse != null) {
             try {
                 String cleanJson = cleanJsonString(rawResponse);
@@ -375,44 +342,103 @@ public class GeminiAiServiceImpl implements GeminiAiService {
         return pool.get(new Random().nextInt(pool.size()));
     }
 
+    private boolean isGreetingOrTrivialOrSpam(String answer) {
+        if (answer == null) return true;
+        String clean = answer.trim().toLowerCase();
+        if (clean.isEmpty() || clean.length() < 10) return true;
+
+        // Split into words
+        String[] words = clean.split("[\\s,;:.!?]+");
+        if (words.length < 3) return true;
+
+        // Check for repeated single word spam (e.g., "hello hello hello hello hello", "ok ok ok")
+        Set<String> distinctWords = new HashSet<>(Arrays.asList(words));
+        if (distinctWords.size() <= 2) {
+            return true;
+        }
+
+        // Check if most frequent word accounts for over 50% of the entire answer
+        Map<String, Integer> freq = new HashMap<>();
+        for (String w : words) {
+            freq.put(w, freq.getOrDefault(w, 0) + 1);
+        }
+        int maxFreq = freq.values().stream().max(Integer::compareTo).orElse(0);
+        if ((double) maxFreq / words.length >= 0.50 && words.length >= 4) {
+            return true;
+        }
+
+        // Set of greeting, pleasantry, and non-technical filler words
+        Set<String> greetingsAndFillers = Set.of(
+                "hi", "hello", "hey", "hola", "sup", "yo", "test", "testing",
+                "ok", "okay", "bye", "goodbye", "yes", "no", "idk", "none",
+                "nothing", "sir", "madam", "please", "thanks", "thank", "you",
+                "welcome", "morning", "evening", "afternoon", "fine", "good",
+                "how", "are", "am", "i", "here", "there", "what", "so", "why",
+                "tell", "me", "haha", "hahaha", "asdf", "cool", "nice", "okies"
+        );
+
+        long fillerCount = Arrays.stream(words)
+                .filter(greetingsAndFillers::contains)
+                .count();
+
+        // If 60% or more words are conversational fillers or greetings
+        if ((double) fillerCount / words.length >= 0.60) {
+            return true;
+        }
+
+        // Check character repetitions / keyboard smash
+        if (clean.matches(".*([a-z])\\1{4,}.*") || clean.matches("^(asdf|qwer|zxcv|1234|haha|bla|la)+$")) {
+            return true;
+        }
+
+        return false;
+    }
+
+    private AiVivaEvaluateResponse createZeroScoreResponse(String answer, String topic, String reason) {
+        String snippet = answer.length() > 35 ? answer.substring(0, 35) + "..." : answer;
+        return AiVivaEvaluateResponse.builder()
+                .overallScore(0)
+                .grade("F (0/100 - Zero Marks / Disqualified)")
+                .passed(false)
+                .verdict("DISQUALIFIED")
+                .feedback("Your response ('" + snippet + "') contains only greetings, repeated words, or irrelevant filler with zero technical substance. In a technical viva, greetings receive 0 marks. Please explain the technical concept asked in the question.")
+                .feedbackSummary("Greeting, repetitive, or off-topic response detected. Zero marks awarded (0/100).")
+                .pillarScores(Map.of(
+                        "Conceptual Clarity", 0,
+                        "Architectural Depth", 0,
+                        "Verbal Articulation", 0,
+                        "Production Invariants", 0
+                ))
+                .technicalAccuracyScore(0)
+                .oopAlignmentScore(0)
+                .placementReadinessScore(0)
+                .strengths(List.of("No technical merit found."))
+                .keyStrengths(List.of("No technical merit found."))
+                .weaknessTips(List.of(
+                        "Directly explain the technical mechanism asked in the question rather than submitting greetings.",
+                        "Detail runtime behavior, memory layout, and code invariants.",
+                        "Provide a concrete code example or architectural trade-off."
+                ))
+                .areasOfImprovement(List.of(
+                        "Directly explain the technical mechanism asked in the question rather than submitting greetings.",
+                        "Detail runtime behavior, memory layout, and code invariants."
+                ))
+                .recommendedModelAnswer("In Java, virtual method dispatch uses the object's runtime class vtable on the heap to resolve overriding methods dynamically, ensuring true polymorphism and adhering to the Open/Closed Principle.")
+                .providerUsed("CampusChanakya Rigorous Evaluator (Zero Tolerance Rule)")
+                .build();
+    }
+
     private AiVivaEvaluateResponse getFallbackEvaluation(AiVivaEvaluateRequest request) {
         String answer = request.resolveAnswer();
         String lower = answer.toLowerCase().trim();
-        int wordCount = lower.isEmpty() ? 0 : lower.split("\\s+").length;
+        String topic = request.getTopic() != null ? request.getTopic() : "Technical Interview";
 
-        // Check for trivial, greeting, or empty answers
-        if (wordCount < 4 || lower.matches("^(hi|hello|hey|yo|sup|test|ok|okay|bye|no|yes)[.!?, ]*$")) {
-            return AiVivaEvaluateResponse.builder()
-                    .overallScore(8)
-                    .grade("F (Disqualified - Irrelevant Answer)")
-                    .passed(false)
-                    .verdict("DISQUALIFIED")
-                    .feedback("Response did not address the technical viva question. Technical examiners require conceptual definitions, memory models, and code invariants.")
-                    .feedbackSummary("Candidate submitted a greeting or off-topic answer with no technical substance.")
-                    .pillarScores(Map.of(
-                            "Conceptual Clarity", 2,
-                            "Architectural Depth", 1,
-                            "Verbal Articulation", 3,
-                            "Production Invariants", 2
-                    ))
-                    .technicalAccuracyScore(8)
-                    .oopAlignmentScore(5)
-                    .placementReadinessScore(5)
-                    .strengths(List.of("Attempted to submit an answer."))
-                    .keyStrengths(List.of("Attempted to submit an answer."))
-                    .weaknessTips(List.of(
-                            "Address the question directly rather than submitting greetings.",
-                            "Explain internal runtime mechanisms, memory visibility, or algorithmic bounds.",
-                            "Provide a code example or system trade-off."
-                    ))
-                    .areasOfImprovement(List.of(
-                            "Address the question directly rather than submitting greetings.",
-                            "Explain internal runtime mechanisms, memory visibility, or algorithmic bounds."
-                    ))
-                    .recommendedModelAnswer("In Java, virtual method dispatch uses the object's runtime class vtable on the heap to resolve overriding methods dynamically, ensuring loose coupling and adherence to the Open/Closed Principle.")
-                    .providerUsed("CampusChanakya Academic Examiner (Rigorous Local Engine)")
-                    .build();
+        // 1. Strict check for greetings, spam, repeated words, or empty answers
+        if (isGreetingOrTrivialOrSpam(answer)) {
+            return createZeroScoreResponse(answer, topic, "Submitted response contains greetings or non-technical filler.");
         }
+
+        int wordCount = lower.split("\\s+").length;
 
         // Domain keyword analysis
         int keywordMatches = 0;
@@ -422,7 +448,8 @@ public class GeminiAiServiceImpl implements GeminiAiService {
                 "volatile", "barrier", "memory", "cache", "cas", "atomic", "synchron", "lock",
                 "transaction", "rollback", "exception", "rollbackfor", "jpa", "hibernate", "n+1",
                 "heap", "stack", "bytecode", "jvm", "interface", "encapsulat", "immutable",
-                "binary search", "invariant", "pointer", "complexity", "o(1)", "o(n)", "o(log n)"
+                "binary search", "invariant", "pointer", "complexity", "o(1)", "o(n)", "o(log n)",
+                "solid", "pattern", "strategy", "singleton", "thread", "concurrency", "deadlock"
         );
 
         for (String kw : targetKeywords) {
@@ -432,31 +459,60 @@ public class GeminiAiServiceImpl implements GeminiAiService {
             }
         }
 
-        // Calculate 4 pillars strictly (0-25 each)
-        int conceptual = Math.min(25, Math.max(3, 4 + Math.min(12, keywordMatches * 3) + Math.min(9, wordCount / 10)));
-        int architectural = Math.min(25, Math.max(2, 3 + Math.min(13, keywordMatches * 3) + (lower.contains("trade") || lower.contains("pattern") || lower.contains("solid") ? 5 : 0)));
-        int verbal = Math.min(25, Math.max(4, 5 + Math.min(12, wordCount / 8) + (answer.contains(".") ? 4 : 0)));
-        int invariants = Math.min(25, Math.max(2, 3 + (lower.contains("code") || lower.contains("class") || lower.contains("method") || lower.contains("jvm") || lower.contains("cpu") ? 8 : 0) + Math.min(10, keywordMatches * 2)));
+        // If zero technical keywords were matched, candidate gets ZERO marks!
+        if (keywordMatches == 0) {
+            return AiVivaEvaluateResponse.builder()
+                    .overallScore(0)
+                    .grade("F (0/100 - Zero Technical Concepts)")
+                    .passed(false)
+                    .verdict("DISQUALIFIED")
+                    .feedback("Response does not address the technical concept asked in the question. Zero technical concepts or invariants were detected. Score: 0/100.")
+                    .feedbackSummary("No domain concepts identified in response. Zero marks awarded (0/100).")
+                    .pillarScores(Map.of(
+                            "Conceptual Clarity", 0,
+                            "Architectural Depth", 0,
+                            "Verbal Articulation", 0,
+                            "Production Invariants", 0
+                    ))
+                    .technicalAccuracyScore(0)
+                    .oopAlignmentScore(0)
+                    .placementReadinessScore(0)
+                    .strengths(List.of("No technical concepts identified."))
+                    .keyStrengths(List.of("No technical concepts identified."))
+                    .weaknessTips(List.of(
+                            "Incorporate domain terminology (e.g. JVM vtable, memory barriers, rollback semantics, or algorithmic bounds).",
+                            "Explain the underlying runtime mechanism and provide code invariants."
+                    ))
+                    .areasOfImprovement(List.of(
+                            "Incorporate domain terminology (e.g. JVM vtable, memory barriers, rollback semantics).",
+                            "Explain the underlying runtime mechanism."
+                    ))
+                    .recommendedModelAnswer("In Java, dynamic method dispatch uses the runtime class vtable on the heap to resolve overridden methods dynamically, ensuring true polymorphism.")
+                    .providerUsed("CampusChanakya Rigorous Evaluator (Strict Technical Engine)")
+                    .build();
+        }
+
+        // Calculate 4 pillars strictly for real technical answers (0-25 each)
+        int conceptual = Math.min(25, Math.max(5, keywordMatches * 5 + Math.min(5, wordCount / 10)));
+        int architectural = Math.min(25, Math.max(5, keywordMatches * 4 + (lower.contains("trade") || lower.contains("pattern") || lower.contains("solid") ? 6 : 0)));
+        int verbal = Math.min(25, Math.max(5, Math.min(15, wordCount / 4) + (answer.contains(".") ? 4 : 0)));
+        int invariants = Math.min(25, Math.max(5, (lower.contains("code") || lower.contains("class") || lower.contains("method") || lower.contains("jvm") || lower.contains("cpu") ? 8 : 0) + keywordMatches * 3));
 
         int total = conceptual + architectural + verbal + invariants;
-        total = Math.min(95, Math.max(15, total));
+        total = Math.min(98, Math.max(20, total));
 
         boolean passed = total >= 75;
         String grade = total >= 90 ? "A+ (Distinction Viva Benchmark)" : (passed ? "A (Qualified)" : (total >= 60 ? "B (Needs Polish)" : "C (Unsatisfactory)"));
         String verdict = total >= 85 ? "EXCELLENT" : (passed ? "GOOD" : "NEEDS_IMPROVEMENT");
 
         List<String> strengths = new ArrayList<>();
-        if (!foundKeywords.isEmpty()) {
-            strengths.add("Correctly incorporated domain concepts: " + String.join(", ", foundKeywords.subList(0, Math.min(3, foundKeywords.size()))));
-        } else {
-            strengths.add("Provided a structured attempt at explaining the topic.");
-        }
+        strengths.add("Correctly incorporated domain concepts: " + String.join(", ", foundKeywords.subList(0, Math.min(3, foundKeywords.size()))));
         if (wordCount >= 30) {
             strengths.add("Articulated thoughts in sufficient depth (" + wordCount + " words).");
         }
 
         List<String> weaknesses = new ArrayList<>();
-        if (keywordMatches < 2) {
+        if (keywordMatches < 3) {
             weaknesses.add("Incorporate more precise architectural keywords (e.g. JVM vtable, memory barriers, rollback semantics).");
         }
         if (wordCount < 40) {
@@ -486,8 +542,8 @@ public class GeminiAiServiceImpl implements GeminiAiService {
                 .keyStrengths(strengths)
                 .weaknessTips(weaknesses)
                 .areasOfImprovement(weaknesses)
-                .recommendedModelAnswer("In production systems, decouple caller dependencies through polymorphic contracts, enforce state invariants via immutability or mutexes, and quantify throughput vs latency trade-offs.")
-                .providerUsed("CampusChanakya Invariant Evaluator (Local Engine)")
+                .recommendedModelAnswer("In Java, virtual method dispatch uses the object's runtime class vtable on the heap to resolve overriding methods dynamically, ensuring loose coupling and adherence to the Open/Closed Principle.")
+                .providerUsed("CampusChanakya Academic Examiner (Strict Technical Engine)")
                 .build();
     }
 
@@ -496,3 +552,4 @@ public class GeminiAiServiceImpl implements GeminiAiService {
         return callGeminiWithRotation(prompt);
     }
 }
+

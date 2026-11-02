@@ -177,51 +177,59 @@ const AiMockVivaSection = ({ user, profile, onAssessmentRecorded }) => {
       console.warn('AI Viva fallback evaluation:', e);
       const text = candidateAnswer.trim();
       const lower = text.toLowerCase();
-      const words = text.split(/\s+/).filter(Boolean);
+      const words = text.split(/[\s,;:.!?]+/).filter(Boolean);
+      const uniqueWords = new Set(words);
 
-      const isGreetingOrTrivial = words.length < 4 || /^(hi|hello|hey|yo|sup|test|ok|okay|bye|no|yes|idk|nothing)[.!?, ]*$/i.test(lower);
+      const fillerList = ['hi', 'hello', 'hey', 'yo', 'sup', 'test', 'testing', 'ok', 'okay', 'bye', 'goodbye', 'yes', 'no', 'idk', 'none', 'nothing', 'sir', 'madam', 'please', 'thanks', 'thank', 'you', 'welcome', 'morning', 'evening', 'fine', 'good', 'how', 'are', 'am', 'i', 'here', 'there', 'what', 'so', 'haha'];
+      const fillerCount = words.filter(w => fillerList.includes(w)).length;
 
-      let total = 8;
-      let grade = 'F (Disqualified - Irrelevant Answer)';
+      const isRepeatedSpam = words.length >= 3 && uniqueWords.size <= 2;
+      const isGreetingOrFiller = words.length < 3 || isRepeatedSpam || (words.length > 0 && (fillerCount / words.length) >= 0.55);
+
+      let total = 0;
+      let grade = 'F (0/100 - Zero Marks / Disqualified)';
       let passed = false;
-      let feedback = 'Response did not address the technical viva question. A technical viva requires conceptual explanation, runtime mechanisms, and code invariants.';
-      let conceptual = 2, architectural = 1, communication = 3, invariants = 2;
-      let strengths = ['Attempted interaction with the examiner.'];
+      let feedback = "Your answer contains only greetings, repeated words, or irrelevant filler with zero technical substance. In a technical viva, greetings receive 0 marks. Please explain the technical concept asked in the question.";
+      let conceptual = 0, architectural = 0, communication = 0, invariants = 0;
+      let strengths = ['No technical content detected.'];
       let weaknessTips = [
-        'Directly address the question asked rather than submitting greetings.',
-        'Detail JVM/runtime mechanisms, memory models, and state invariants.',
-        'Provide concrete code signatures or system trade-offs.'
+        'Directly explain the technical mechanism asked in the question rather than submitting greetings.',
+        'Detail runtime behavior, memory layout, and code invariants.',
+        'Provide a concrete code example or architectural trade-off.'
       ];
 
-      if (!isGreetingOrTrivial) {
+      if (!isGreetingOrFiller) {
         // Keyword inspection
-        const kws = ['vtable', 'dispatch', 'polymorph', 'override', 'dynamic', 'runtime', 'virtual', 'volatile', 'barrier', 'cas', 'atomic', 'lock', 'thread', 'transaction', 'rollback', 'jpa', 'heap', 'stack'];
+        const kws = ['vtable', 'dispatch', 'polymorph', 'override', 'dynamic', 'runtime', 'virtual', 'volatile', 'barrier', 'cas', 'atomic', 'lock', 'thread', 'transaction', 'rollback', 'jpa', 'heap', 'stack', 'solid', 'pattern'];
         let matched = 0;
         kws.forEach(k => { if (lower.includes(k)) matched++; });
 
-        conceptual = Math.min(25, Math.max(4, 4 + matched * 3 + Math.min(8, Math.round(words.length / 8))));
-        architectural = Math.min(25, Math.max(3, 3 + matched * 3 + (lower.contains?.('pattern') || lower.includes('solid') ? 5 : 0)));
-        communication = Math.min(25, Math.max(5, 5 + Math.min(12, Math.round(words.length / 6))));
-        invariants = Math.min(25, Math.max(3, 3 + (lower.includes('class') || lower.includes('method') || lower.includes('jvm') ? 6 : 0) + matched * 2));
-        total = Math.min(95, Math.max(15, conceptual + architectural + communication + invariants));
-        passed = total >= 75;
-        grade = total >= 90 ? 'A+ (Distinction Viva Benchmark)' : (passed ? 'A (Qualified)' : (total >= 55 ? 'C (Needs Work)' : 'F (Unsatisfactory)'));
-        feedback = passed
-          ? 'Candidate articulated good depth regarding system invariants and runtime models.'
-          : 'Answer was too brief or missed critical architectural invariants. Review the core mechanics before re-attempting.';
-        strengths = matched > 0
-          ? ['Addressed relevant domain terminology in the response.']
-          : ['Attempted to reason through the problem statement.'];
-        weaknessTips = [
-          'Incorporate more precise architectural keywords and runtime invariants.',
-          'Quantify expected latency differences and trade-offs.'
-        ];
+        if (matched > 0) {
+          conceptual = Math.min(25, Math.max(5, matched * 4 + Math.min(6, Math.round(words.length / 8))));
+          architectural = Math.min(25, Math.max(5, matched * 4 + (lower.includes('pattern') || lower.includes('solid') ? 5 : 0)));
+          communication = Math.min(25, Math.max(5, Math.min(15, Math.round(words.length / 5))));
+          invariants = Math.min(25, Math.max(5, (lower.includes('class') || lower.includes('method') || lower.includes('jvm') ? 6 : 0) + matched * 3));
+          total = Math.min(95, Math.max(20, conceptual + architectural + communication + invariants));
+          passed = total >= 75;
+          grade = total >= 90 ? 'A+ (Distinction Viva Benchmark)' : (passed ? 'A (Qualified)' : (total >= 55 ? 'C (Needs Work)' : 'F (Unsatisfactory)'));
+          feedback = passed
+            ? 'Candidate articulated good depth regarding system invariants and runtime models.'
+            : 'Answer was too brief or missed critical architectural invariants. Review the core mechanics before re-attempting.';
+          strengths = ['Addressed relevant domain terminology: ' + kws.filter(k => lower.includes(k)).slice(0, 3).join(', ')];
+          weaknessTips = [
+            'Incorporate more precise architectural keywords and runtime invariants.',
+            'Quantify expected latency differences and trade-offs.'
+          ];
+        } else {
+          feedback = 'Response does not contain any relevant technical concepts or invariants for this question. Zero marks awarded (0/100).';
+        }
       }
 
       const fallbackScorecard = {
         overallScore: total,
         grade,
         passed,
+        verdict: total >= 75 ? 'GOOD' : 'DISQUALIFIED',
         feedback,
         pillarScores: {
           'Conceptual Clarity': conceptual,
@@ -233,6 +241,7 @@ const AiMockVivaSection = ({ user, profile, onAssessmentRecorded }) => {
         weaknessTips
       };
       setVivaScorecard(fallbackScorecard);
+
 
       try {
         await client.post('/assessments/record', {

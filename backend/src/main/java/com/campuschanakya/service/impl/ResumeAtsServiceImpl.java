@@ -176,6 +176,39 @@ public class ResumeAtsServiceImpl implements ResumeAtsService {
         int wordCount = text.trim().isEmpty() ? 0 : text.trim().split("\\s+").length;
 
         List<String> targetKeywords = getRoleKeywords(targetRole);
+
+        // Instant rejection for empty, trivial, or gibberish resumes
+        if (wordCount < 30) {
+            return ResumeAnalyzeResponse.builder()
+                    .atsScore(0)
+                    .targetRole(targetRole)
+                    .wordCount(wordCount)
+                    .matchedKeywords(List.of())
+                    .missingKeywords(targetKeywords)
+                    .sectionsDetected(Map.of(
+                            "Contact & Personal Information", false,
+                            "Professional Summary / Objective", false,
+                            "Technical Skills & Frameworks", false,
+                            "Education & Academic CGPA", false,
+                            "Projects & Architecture", false,
+                            "Experience / Internships", false
+                    ))
+                    .categoryScores(Map.of(
+                            "Technical Keyword Match", 0,
+                            "Section Completeness", 0,
+                            "Quantified Impact Metrics", 0,
+                            "ATS Formatting & Readability", 0
+                    ))
+                    .improvementChecklist(List.of(
+                            "Your uploaded resume is too short or empty (" + wordCount + " words). A standard resume should contain 300 to 800 words.",
+                            "Include core sections: Contact Information, Education, Technical Skills, Projects, and Experience.",
+                            "Add target keywords for " + targetRole + "."
+                    ))
+                    .powerActionVerbsSuggested(List.of("Architected", "Engineered", "Implemented", "Optimized", "Refactored"))
+                    .rawExtractedText(text)
+                    .build();
+        }
+
         List<String> matched = new ArrayList<>();
         List<String> missing = new ArrayList<>();
 
@@ -199,13 +232,13 @@ public class ResumeAtsServiceImpl implements ResumeAtsService {
         long presentSections = sections.values().stream().filter(Boolean::booleanValue).count();
         int sectionScore = (int) Math.round((presentSections / (double) sections.size()) * 100);
 
-        int keywordScore = targetKeywords.isEmpty() ? 80 : (int) Math.round(((double) matched.size() / targetKeywords.size()) * 100);
-        int impactScore = lower.matches(".*\\d+%?.*") ? 92 : 65; // Has quantified numbers/percentages
-        int formattingScore = (wordCount >= 250 && wordCount <= 900) ? 95 : (wordCount > 900) ? 75 : 60;
+        int keywordScore = targetKeywords.isEmpty() ? 0 : (int) Math.round(((double) matched.size() / targetKeywords.size()) * 100);
+        int impactScore = lower.matches(".*\\d+%?.*") ? 92 : 30; // Has quantified numbers/percentages
+        int formattingScore = (wordCount >= 250 && wordCount <= 900) ? 95 : (wordCount > 900) ? 70 : 40;
 
-        int overallAts = Math.min(98, Math.max(45, (int) Math.round(
-                keywordScore * 0.40 + sectionScore * 0.30 + impactScore * 0.15 + formattingScore * 0.15
-        )));
+        // If no keywords matched and no sections detected, score is 0!
+        int rawScore = (int) Math.round(keywordScore * 0.40 + sectionScore * 0.30 + impactScore * 0.15 + formattingScore * 0.15);
+        int overallAts = (matched.isEmpty() || presentSections <= 1) ? Math.min(25, rawScore / 2) : Math.min(98, Math.max(10, rawScore));
 
         Map<String, Integer> categoryScores = Map.of(
                 "Technical Keyword Match", keywordScore,
@@ -213,6 +246,7 @@ public class ResumeAtsServiceImpl implements ResumeAtsService {
                 "Quantified Impact Metrics", impactScore,
                 "ATS Formatting & Readability", formattingScore
         );
+
 
         List<String> improvements = new ArrayList<>();
         if (!missing.isEmpty()) {
