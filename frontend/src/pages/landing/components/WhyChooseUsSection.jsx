@@ -126,14 +126,14 @@ export const WhyChooseUsSection = ({ onOpenDemo }) => {
                       transition: 'all 0.15s ease'
                     }}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.76rem', color: '#334155' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem', fontSize: '0.76rem', color: '#334155' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', minWidth: 0 }}>
                         <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#94a3b8' }}>{stage.step}</span>
                         <span style={{ fontWeight: isSelected ? 800 : 600, color: isSelected ? '#0f172a' : '#334155' }}>
                           {stage.title}
                         </span>
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
                         <span style={{ fontSize: '0.68rem', color: '#64748b', background: '#f1f5f9', padding: '0.1rem 0.4rem', borderRadius: '4px', fontWeight: 600 }}>
                           {stage.stageRetention}
                         </span>
@@ -178,7 +178,7 @@ export const WhyChooseUsSection = ({ onOpenDemo }) => {
             )}
 
             {/* Funnel Footer Summary KPIs */}
-            <div style={{ marginTop: '1.25rem', paddingTop: '0.85rem', borderTop: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', fontSize: '0.76rem', color: '#64748b' }}>
+            <div style={{ marginTop: '1.25rem', paddingTop: '0.85rem', borderTop: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.65rem', fontSize: '0.76rem', color: '#64748b' }}>
               <span>Median Time to Offer: <strong style={{ color: '#0f172a', fontVariantNumeric: 'tabular-nums' }}>14 Days</strong></span>
               <span>Placement Rate: <strong style={{ color: '#059669', fontVariantNumeric: 'tabular-nums' }}>94.2%</strong></span>
             </div>

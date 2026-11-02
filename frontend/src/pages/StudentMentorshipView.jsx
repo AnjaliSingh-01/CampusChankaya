@@ -347,41 +347,41 @@ export const StudentMentorshipView = () => {
 
 
           {/* Sub-Tab Navigation */}
-          <div className="flex items-center gap-2 p-1.5 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 sm:gap-2 p-1.5 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
             <button
               onClick={() => setActiveSubTab('projects')}
-              className={`flex-1 py-2.5 px-4 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center justify-center gap-2 ${
+              className={`flex-1 py-2 sm:py-2.5 px-3 sm:px-4 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center justify-center gap-2 ${
                 activeSubTab === 'projects'
                   ? 'bg-gradient-to-r from-[#064e3b] via-[#065f46] to-[#044e39] text-white shadow-sm'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
               }`}
             >
               <Code className="w-4 h-4" />
-              <span>Available Micro &amp; Macro Projects ({projects.length})</span>
+              <span>Available Projects ({projects.length})</span>
             </button>
 
             <button
               onClick={() => setActiveSubTab('slots')}
-              className={`flex-1 py-2.5 px-4 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center justify-center gap-2 ${
+              className={`flex-1 py-2 sm:py-2.5 px-3 sm:px-4 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center justify-center gap-2 ${
                 activeSubTab === 'slots'
                   ? 'bg-gradient-to-r from-[#064e3b] via-[#065f46] to-[#044e39] text-white shadow-sm'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
               }`}
             >
               <Calendar className="w-4 h-4" />
-              <span>1:1 Mentor Booking Slots ({slots.length})</span>
+              <span>1:1 Mentor Slots ({slots.length})</span>
             </button>
 
             <button
               onClick={() => setActiveSubTab('my-submissions')}
-              className={`flex-1 py-2.5 px-4 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center justify-center gap-2 ${
+              className={`flex-1 py-2 sm:py-2.5 px-3 sm:px-4 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center justify-center gap-2 ${
                 activeSubTab === 'my-submissions'
                   ? 'bg-gradient-to-r from-[#064e3b] via-[#065f46] to-[#044e39] text-white shadow-sm'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
               }`}
             >
               <GitPullRequest className="w-4 h-4" />
-              <span>My Submissions &amp; Endorsement Reviews ({mySubmissions.length})</span>
+              <span>My Submissions ({mySubmissions.length})</span>
             </button>
           </div>
 

@@ -43,7 +43,7 @@ export const LandingNavbar = ({ onOpenSearch, onOpenDemo }) => {
           </div>
         </Link>
 
-        {/* Center Nav Links */}
+        {/* Center Nav Links & Mobile Drawer */}
         <ul className={`nav-links ${mobileMenuOpen ? 'mobile-active' : ''}`}>
           {navItems.map((item) => (
             <li key={item.label}>
@@ -62,19 +62,49 @@ export const LandingNavbar = ({ onOpenSearch, onOpenDemo }) => {
               </a>
             </li>
           ))}
+          {/* Mobile Drawer Action Buttons */}
+          <li className="mobile-drawer-actions">
+            <button 
+              onClick={() => {
+                setMobileMenuOpen(false);
+                if (onOpenDemo) onOpenDemo();
+              }}
+              className="btn-drawer-portals"
+            >
+              <Sparkles size={14} />
+              <span>Launch Demo Console</span>
+            </button>
+            <Link 
+              to="/login" 
+              className="btn-drawer-signin"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              Sign In
+            </Link>
+          </li>
         </ul>
 
         {/* Right Actions */}
         <div className="nav-actions">
-          {/* Search Pill Input */}
+          {/* Desktop Search Pill */}
           <div 
-            className="nav-search-input-pill"
+            className="nav-search-input-pill desktop-only-search"
             onClick={onOpenSearch}
             title="Search skills, sandboxes (Ctrl + K)"
           >
             <Search size={15} color="#94a3b8" />
             <span className="search-placeholder-text">Search skills, sandboxes...</span>
           </div>
+
+          {/* Mobile Search Icon Button */}
+          <button
+            type="button"
+            className="mobile-search-btn"
+            onClick={onOpenSearch}
+            title="Search (Ctrl + K)"
+          >
+            <Search size={18} />
+          </button>
 
           <Link to="/login" className="btn-signin-clean">
             Sign In
@@ -89,10 +119,12 @@ export const LandingNavbar = ({ onOpenSearch, onOpenDemo }) => {
           </button>
 
           <button 
+            type="button"
             className="mobile-menu-btn"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            aria-label="Toggle navigation menu"
           >
-            {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
+            {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
           </button>
         </div>
       </div>

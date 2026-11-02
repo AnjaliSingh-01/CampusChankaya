@@ -154,10 +154,11 @@ export const SearchModal = ({ isOpen, onClose }) => {
         onClick={(e) => e.stopPropagation()} 
         style={{ 
           maxWidth: '640px', 
+          width: 'min(95vw, 640px)',
+          maxHeight: '90dvh',
+          overflowY: 'auto',
           background: '#ffffff',
           color: '#0f172a',
-          borderRadius: '20px',
-          padding: '1.5rem',
           boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
           border: '1px solid #e2e8f0'
         }}

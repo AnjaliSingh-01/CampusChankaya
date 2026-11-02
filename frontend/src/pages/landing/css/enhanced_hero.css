@@ -843,3 +843,221 @@
   }
 }
 
+
+
+/* ==============================================================================
+   ENHANCED HERO ULTRA-RESPONSIVE POLISH (320px - 1024px)
+   Fluid Typography, Wrapped Crosshairs, Touch-Friendly Track Tabs
+   ============================================================================== */
+
+@media (max-width: 1024px) {
+  .light-hero-container {
+    grid-template-columns: 1fr !important;
+    gap: 2.5rem !important;
+  }
+
+  .light-hero-left {
+    align-items: center;
+    text-align: center;
+  }
+
+  .light-hero-tag {
+    margin: 0 auto 1.25rem auto;
+  }
+
+  .light-hero-title {
+    font-size: clamp(2.2rem, 5vw, 3rem) !important;
+  }
+
+  .light-hero-desc {
+    margin: 0 auto 1.75rem auto;
+    text-align: center;
+  }
+
+  .light-hero-actions {
+    justify-content: center;
+  }
+
+  .enterprise-trust-pills {
+    margin: 0 auto;
+  }
+
+  .key-metrics-inline {
+    margin: 1.5rem auto 0 auto;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 768px) {
+  .key-metrics-inline {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 1rem !important;
+    text-align: left;
+  }
+}
+
+@media (max-width: 640px) {
+  .light-hero-section {
+    padding: 2.25rem 0.85rem 3.25rem 0.85rem !important;
+  }
+
+  .light-hero-left {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .light-hero-tag {
+    margin: 0 0 1rem 0;
+  }
+
+  .light-hero-title {
+    font-size: clamp(1.85rem, 7vw, 2.35rem) !important;
+    line-height: 1.18 !important;
+  }
+
+  .light-hero-desc {
+    font-size: 0.925rem !important;
+    text-align: left;
+    margin-bottom: 1.5rem !important;
+  }
+
+  .light-hero-actions {
+    flex-direction: column !important;
+    width: 100% !important;
+    gap: 0.65rem !important;
+  }
+
+  .btn-light-primary,
+  .btn-light-secondary {
+    width: 100% !important;
+    justify-content: center !important;
+    padding: 0.75rem 1rem !important;
+    font-size: 0.9rem !important;
+  }
+
+  .enterprise-trust-pills {
+    padding: 0.75rem 0.85rem !important;
+    border-radius: 12px !important;
+  }
+
+  .trust-pill-item {
+    gap: 0.55rem !important;
+  }
+
+  .trust-pill-icon {
+    width: 28px !important;
+    height: 28px !important;
+  }
+
+  .trust-pill-text strong {
+    font-size: 0.78rem !important;
+  }
+
+  .trust-pill-text span {
+    font-size: 0.68rem !important;
+  }
+
+  .dashboard-graph-card {
+    padding: 1rem 0.75rem !important;
+    border-radius: 14px !important;
+  }
+
+  .card-header-bar {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 0.45rem !important;
+  }
+
+  .dual-stats-grid {
+    grid-template-columns: 1fr !important;
+    gap: 0.65rem !important;
+  }
+
+  .stat-metric-box {
+    padding: 0.75rem 0.85rem !important;
+  }
+
+  .metric-val-lg {
+    font-size: 1.45rem !important;
+  }
+
+  .graph-controls-row {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 0.5rem !important;
+  }
+
+  .skill-tab-group {
+    width: 100% !important;
+    overflow-x: auto !important;
+    white-space: nowrap !important;
+    flex-wrap: nowrap !important;
+    -webkit-overflow-scrolling: touch !important;
+    padding-bottom: 4px !important;
+  }
+
+  .skill-tab-btn {
+    padding: 0.3rem 0.55rem !important;
+    font-size: 0.7rem !important;
+    flex-shrink: 0 !important;
+  }
+
+  .timerange-group {
+    width: 100% !important;
+    justify-content: flex-start !important;
+  }
+
+  .chart-meta-row {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 0.4rem !important;
+  }
+
+  .chart-legend-row {
+    flex-wrap: wrap !important;
+    gap: 0.5rem !important;
+    font-size: 0.65rem !important;
+  }
+
+  .chart-hover-card {
+    min-width: 150px !important;
+    max-width: 90% !important;
+    font-size: 0.72rem !important;
+  }
+
+  .x-axis-node-btn {
+    font-size: 0.62rem !important;
+    padding: 0.1rem 0.2rem !important;
+  }
+
+  .competency-bars-container {
+    padding: 0.75rem 0.85rem !important;
+    border-radius: 10px !important;
+  }
+
+  .comp-label-text {
+    font-size: 0.7rem !important;
+  }
+
+  .bottom-ats-match-box {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 0.5rem !important;
+  }
+
+  .ats-score-badge {
+    align-self: flex-start !important;
+    align-items: flex-start !important;
+  }
+}
+
+@media (max-width: 400px) {
+  .light-hero-title {
+    font-size: 1.7rem !important;
+  }
+  
+  .metric-inline-num {
+    font-size: 1.1rem !important;
+  }
+}

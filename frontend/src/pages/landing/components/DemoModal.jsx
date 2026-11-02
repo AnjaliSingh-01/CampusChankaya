@@ -149,12 +149,11 @@ export const DemoModal = ({ isOpen, onClose }) => {
         onClick={(e) => e.stopPropagation()} 
         style={{ 
           maxWidth: '860px', 
-          maxHeight: '90vh', 
+          width: 'min(95vw, 860px)',
+          maxHeight: '90dvh', 
           overflowY: 'auto',
           background: '#ffffff',
           color: '#0f172a',
-          borderRadius: '24px',
-          padding: '2rem',
           boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
           border: '1px solid #e2e8f0'
         }}
@@ -182,7 +181,7 @@ export const DemoModal = ({ isOpen, onClose }) => {
         </p>
 
         {/* Tab Switcher */}
-        <div style={{ display: 'flex', gap: '0.5rem', background: '#f1f5f9', padding: '0.3rem', borderRadius: '12px', width: 'fit-content', marginBottom: '1.5rem' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', background: '#f1f5f9', padding: '0.3rem', borderRadius: '12px', width: '100%', maxWidth: '100%', marginBottom: '1.5rem' }}>
           <button
             onClick={() => setActiveTab('roles')}
             style={{
@@ -192,6 +191,8 @@ export const DemoModal = ({ isOpen, onClose }) => {
               fontSize: '0.8rem',
               fontWeight: 700,
               cursor: 'pointer',
+              flex: '1 1 auto',
+              textAlign: 'center',
               background: activeTab === 'roles' ? '#ffffff' : 'transparent',
               color: activeTab === 'roles' ? '#0f172a' : '#64748b',
               boxShadow: activeTab === 'roles' ? '0 2px 6px rgba(0,0,0,0.06)' : 'none',
@@ -209,6 +210,8 @@ export const DemoModal = ({ isOpen, onClose }) => {
               fontSize: '0.8rem',
               fontWeight: 700,
               cursor: 'pointer',
+              flex: '1 1 auto',
+              textAlign: 'center',
               background: activeTab === 'oopj' ? '#ffffff' : 'transparent',
               color: activeTab === 'oopj' ? '#0f172a' : '#64748b',
               boxShadow: activeTab === 'oopj' ? '0 2px 6px rgba(0,0,0,0.06)' : 'none',
@@ -221,7 +224,7 @@ export const DemoModal = ({ isOpen, onClose }) => {
 
         {/* TAB 1: 4 DEMO ROLES */}
         {activeTab === 'roles' && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
             {demoRoles.map((demo) => {
               const Icon = demo.icon;
               const isLoggingIn = loggingInRole === demo.role;
@@ -303,7 +306,7 @@ export const DemoModal = ({ isOpen, onClose }) => {
               <strong>Viva Examiner Quick Reference:</strong> CampusChanakya was architected from the ground up to demonstrate all 4 pillars of Object-Oriented Programming (OOPJ) and SOLID principles in Java 17+ and Spring Boot 3.
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '1rem' }}>
               {oopjPillars.map((item, idx) => (
                 <div key={idx} style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '1.1rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.35rem' }}>
@@ -329,7 +332,7 @@ export const DemoModal = ({ isOpen, onClose }) => {
         )}
 
         {/* Modal Footer */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '1rem', borderTop: '1px solid #f1f5f9' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', paddingTop: '1rem', borderTop: '1px solid #f1f5f9' }}>
           <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
             Default test credential: <code>password123</code> across all seeded accounts.
           </div>

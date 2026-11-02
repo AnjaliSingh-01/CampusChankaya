@@ -74,18 +74,18 @@ export const Navbar = () => {
   };
 
   return (
-    <nav className="sticky top-0 z-50 h-16 flex-shrink-0 bg-gradient-to-r from-[#043327] via-[#064e3b] to-[#032b21] border-b border-emerald-500/30 px-4 sm:px-6 flex items-center shadow-lg shadow-emerald-950/25 backdrop-blur-md">
-      <div className="w-full max-w-7xl mx-auto flex items-center justify-between">
+    <nav className="sticky top-0 z-50 h-16 flex-shrink-0 bg-gradient-to-r from-[#043327] via-[#064e3b] to-[#032b21] border-b border-emerald-500/30 px-3 sm:px-6 flex items-center shadow-lg shadow-emerald-950/25 backdrop-blur-md">
+      <div className="w-full max-w-7xl mx-auto flex items-center justify-between gap-2">
         {/* Brand */}
-        <Link to="/" className="flex items-center gap-3 group">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-400 via-teal-300 to-emerald-200 text-[#064e3b] flex items-center justify-center shadow-md shadow-emerald-900/40 group-hover:scale-105 transition-transform ring-1 ring-white/20">
-            <GraduationCap className="w-5 h-5 text-[#064e3b]" />
+        <Link to="/" className="flex items-center gap-2.5 sm:gap-3 group min-w-0">
+          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-emerald-400 via-teal-300 to-emerald-200 text-[#064e3b] flex items-center justify-center shadow-md shadow-emerald-900/40 group-hover:scale-105 transition-transform ring-1 ring-white/20 flex-shrink-0">
+            <GraduationCap className="w-4 h-4 sm:w-5 sm:h-5 text-[#064e3b]" />
           </div>
-          <div>
-            <span className="text-lg sm:text-xl font-extrabold tracking-tight text-white group-hover:text-emerald-200 transition-colors drop-shadow-xs">
+          <div className="min-w-0">
+            <span className="text-sm sm:text-xl font-extrabold tracking-tight text-white group-hover:text-emerald-200 transition-colors drop-shadow-xs truncate block">
               CampusChanakya
             </span>
-            <span className="block text-[9.5px] uppercase font-bold text-emerald-300 tracking-widest">
+            <span className="hidden sm:block text-[9.5px] uppercase font-bold text-emerald-300 tracking-widest">
               Knowledge to Impact
             </span>
           </div>
@@ -93,20 +93,22 @@ export const Navbar = () => {
 
         {/* Navigation / User Controls */}
         {user ? (
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3 flex-shrink-0">
             {/* Quick Portal Switcher Dropdown */}
             <div className="relative" ref={menuRef}>
               <button
                 onClick={() => setRoleMenuOpen(!roleMenuOpen)}
-                className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-emerald-100 hover:text-white border border-emerald-400/30 text-xs font-bold transition-all cursor-pointer shadow-xs"
+                className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-emerald-100 hover:text-white border border-emerald-400/30 text-xs font-bold transition-all cursor-pointer shadow-xs"
                 title="Switch Portal Persona"
               >
-                <span>Switch Portal</span>
-                <ChevronDown className="w-3.5 h-3.5" />
+                <RefreshCw className="w-3 h-3 sm:hidden" />
+                <span className="hidden sm:inline">Switch Portal</span>
+                <span className="sm:hidden text-[11px]">Portal</span>
+                <ChevronDown className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
               </button>
 
               {roleMenuOpen && (
-                <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-2xl border border-slate-200 py-2 z-50 animate-fade-in text-slate-900">
+                <div className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-1.5rem)] bg-white rounded-2xl shadow-2xl border border-slate-200 py-2 z-50 animate-fade-in text-slate-900">
                   <div className="px-3.5 py-1.5 border-b border-slate-100 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
                     Switch Authenticated Persona
                   </div>

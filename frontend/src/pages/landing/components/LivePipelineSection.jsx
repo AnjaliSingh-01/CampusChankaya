@@ -315,8 +315,8 @@ export const LivePipelineSection = ({ onOpenDemo }) => {
 
             {/* Interactive Histogram Bracket Details Card */}
             {activeSalary && (
-              <div style={{ marginTop: '0.85rem', padding: '0.65rem 0.95rem', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div>
+              <div style={{ marginTop: '0.85rem', padding: '0.65rem 0.95rem', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+                <div style={{ minWidth: 0 }}>
                   <span style={{ fontSize: '0.74rem', fontWeight: 800, color: '#0f172a' }}>
                     {activeSalary.bracket}: {activeSalary.count} Students ({activeSalary.pct}% of batch)
                   </span>
@@ -324,7 +324,7 @@ export const LivePipelineSection = ({ onOpenDemo }) => {
                     Top Employers: {activeSalary.firms}
                   </div>
                 </div>
-                <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#059669', background: '#ecfdf5', padding: '0.2rem 0.5rem', borderRadius: '6px' }}>
+                <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#059669', background: '#ecfdf5', padding: '0.2rem 0.5rem', borderRadius: '6px', flexShrink: 0 }}>
                   {activeSalary.delta}
                 </span>
               </div>

@@ -50,13 +50,16 @@
   padding: 0;
 }
 
-body {
+html, body {
   font-family: var(--font-sans);
   background-color: var(--bg-primary);
   color: var(--text-primary);
   line-height: 1.6;
   min-height: 100vh;
+  width: 100%;
+  max-width: 100%;
   overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
 }
 
 /* Glass Card & Utility Classes */
@@ -211,7 +214,10 @@ img, video, canvas, svg {
   .btn-primary, .btn-secondary {
     padding: 0.65rem 1.15rem;
     font-size: 0.875rem;
-    width: 100%;
+  }
+
+  .btn-full-mobile {
+    width: 100% !important;
   }
 
   .banner-metrics-group {

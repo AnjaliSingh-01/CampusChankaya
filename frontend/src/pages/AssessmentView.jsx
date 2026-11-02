@@ -172,17 +172,17 @@ public class Solution {
             {result.feedback}
           </p>
 
-          <div className="pt-4 flex justify-center gap-3">
+          <div className="pt-4 flex flex-col sm:flex-row justify-center gap-3">
             <button
               onClick={() => navigate('/student')}
-              className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition-colors"
+              className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition-colors text-center"
             >
               Return to Student Hub
             </button>
             {!result.passed && (
               <button
                 onClick={() => navigate('/student?tab=redemption')}
-                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-xs font-bold shadow-xs transition-all"
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-xs font-bold shadow-xs transition-all text-center"
               >
                 Access AI Remedial Plan
               </button>
@@ -194,16 +194,16 @@ public class Solution {
   }
 
   return (
-    <div className="h-full overflow-y-auto custom-scrollbar max-w-4xl mx-auto px-4 py-6 space-y-6">
+    <div className="h-full overflow-y-auto custom-scrollbar max-w-4xl mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-4 sm:space-y-6">
       {/* Proctoring HUD Banner */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
+      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="p-2 bg-rose-50 text-rose-700 border border-rose-200 rounded-xl">
+          <div className="p-2 bg-rose-50 text-rose-700 border border-rose-200 rounded-xl flex-shrink-0">
             <ShieldAlert className="w-5 h-5 animate-pulse" />
           </div>
           <div>
-            <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-              Proctored Environment Active
+            <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2 flex-wrap">
+              <span>Proctored Environment Active</span>
               <span className="text-[11px] font-extrabold text-rose-800 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
                 {strikes} Strikes
               </span>
@@ -216,7 +216,7 @@ public class Solution {
 
         <button
           onClick={toggleFullscreen}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors border border-slate-200"
+          className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors border border-slate-200 flex-shrink-0"
         >
           {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
           <span>{isFullscreen ? 'Exit Fullscreen' : 'Enable Fullscreen'}</span>
@@ -231,28 +231,28 @@ public class Solution {
       )}
 
       {/* Evaluation Mode Toggle */}
-      <div className="flex items-center gap-2 p-1.5 bg-slate-100 rounded-2xl border border-slate-200 w-fit">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-1.5 bg-slate-100 rounded-2xl border border-slate-200 w-full sm:w-fit">
         <button
           onClick={() => setSubmissionType('MCQ')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+          className={`flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
             submissionType === 'MCQ'
               ? 'bg-emerald-600 text-white shadow-xs'
               : 'text-slate-600 hover:text-slate-900'
           }`}
         >
           <BookOpen className="w-4 h-4" />
-          Viva Concept Questions (MCQ)
+          <span>Viva Concept Questions (MCQ)</span>
         </button>
         <button
           onClick={() => setSubmissionType('CODE')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+          className={`flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
             submissionType === 'CODE'
               ? 'bg-emerald-600 text-white shadow-xs'
               : 'text-slate-600 hover:text-slate-900'
           }`}
         >
           <Code className="w-4 h-4" />
-          Live OOP Implementation (Code)
+          <span>Live OOP Implementation (Code)</span>
         </button>
       </div>
 

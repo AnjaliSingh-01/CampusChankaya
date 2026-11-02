@@ -34,3 +34,4 @@ services:
           name: campus-chanakya-backend
           envVarKey: RENDER_EXTERNAL_URL
           property: host
+

@@ -894,3 +894,57 @@
 .btn-change-email:hover {
   background: #dcfce7;
 }
+
+
+/* ==============================================================================
+   AUTH PAGES COMPLETE RESPONSIVE ENHANCEMENTS
+   320px - 768px Mobile First Polish
+   ============================================================================== */
+
+@media (max-width: 480px) {
+  .auth-page-root {
+    padding: 1rem 0.75rem !important;
+    width: 100% !important;
+    overflow-x: hidden !important;
+  }
+
+  .auth-card-container {
+    padding: 1.5rem 1rem !important;
+    border-radius: 16px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .corner-demo-dropdown {
+    top: 0.85rem !important;
+    right: 0.85rem !important;
+  }
+
+  .corner-demo-menu {
+    width: min(280px, calc(100vw - 2rem)) !important;
+    right: 0 !important;
+  }
+
+  .otp-boxes-grid {
+    gap: 0.25rem !important;
+  }
+
+  .otp-digit-box {
+    height: 42px !important;
+    font-size: 1.1rem !important;
+  }
+
+  .auth-title {
+    font-size: 1.35rem !important;
+  }
+
+  .auth-role-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 0.4rem !important;
+  }
+
+  .auth-btn-primary {
+    padding: 0.7rem 1rem !important;
+    font-size: 0.875rem !important;
+  }
+}

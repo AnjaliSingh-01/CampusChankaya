@@ -17,9 +17,9 @@ import AdminDashboard from './pages/AdminDashboard';
 // Dashboard layout wrapping authenticated portals with the dashboard navbar
 function PortalLayout() {
   return (
-    <div className="h-screen w-screen overflow-hidden bg-[#f8fafc] text-slate-900 flex flex-col font-sans">
+    <div className="h-[100dvh] w-full max-w-full overflow-hidden bg-[#f8fafc] text-slate-900 flex flex-col font-sans">
       <Navbar />
-      <div className="flex-1 min-h-0 overflow-hidden">
+      <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
         <Outlet />
       </div>
     </div>
