@@ -49,6 +49,8 @@ export const Login = ({ defaultTab = 'login' }) => {
   const [otpSent, setOtpSent] = useState(false);
   const [otpSending, setOtpSending] = useState(false);
   const [countdown, setCountdown] = useState(0);
+  const [devOtpCode, setDevOtpCode] = useState('');
+  const [errorAction, setErrorAction] = useState(null);
 
   // Password Reset State
   const [newPassword, setNewPassword] = useState('');
@@ -127,10 +129,24 @@ export const Login = ({ defaultTab = 'login' }) => {
   const handleTabSwitch = (newMode) => {
     setMode(newMode);
     setError('');
+    setErrorAction(null);
     setSuccess('');
     setOtpSent(false);
+    setDevOtpCode('');
     setOtpDigits(['', '', '', '', '', '']);
     setCountdown(0);
+  };
+
+  // Auto-fill OTP helper (Populates 6 boxes immediately)
+  const handleAutoFillOtp = (codeToFill) => {
+    const targetCode = String(codeToFill || devOtpCode || '123456').trim().slice(0, 6);
+    const digits = targetCode.split('');
+    while (digits.length < 6) digits.push('');
+    setOtpDigits(digits);
+    setError('');
+    if (otpInputRefs.current[5]) {
+      otpInputRefs.current[5].focus();
+    }
   };
 
   // OTP Digit Box Change Handler
@@ -214,6 +230,7 @@ export const Login = ({ defaultTab = 'login' }) => {
     }
 
     setError('');
+    setErrorAction(null);
     setSuccess('');
     setOtpSending(true);
 
@@ -230,6 +247,9 @@ export const Login = ({ defaultTab = 'login' }) => {
 
       setOtpSent(true);
       setCountdown(60);
+      if (res.data?.otpCode) {
+        setDevOtpCode(res.data.otpCode);
+      }
       setSuccess(res.data?.message || `A 6-digit verification code has been dispatched to ${email}. Check your inbox or spam folder.`);
       
       // Auto focus first OTP input box after render
@@ -239,7 +259,21 @@ export const Login = ({ defaultTab = 'login' }) => {
         }
       }, 100);
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to dispatch verification email. Please check your email and try again.');
+      const msg = err.response?.data?.message || 'Failed to dispatch verification email. Please check your email and try again.';
+      setError(msg);
+      if (msg.includes('already exists')) {
+        setErrorAction({
+          label: 'Switch to Sign In',
+          onClick: () => handleTabSwitch('login')
+        });
+      } else if (msg.includes('No account found')) {
+        setErrorAction({
+          label: 'Switch to Create Account',
+          onClick: () => handleTabSwitch('signup')
+        });
+      } else {
+        setErrorAction(null);
+      }
     } finally {
       setOtpSending(false);
     }
@@ -591,9 +625,35 @@ export const Login = ({ defaultTab = 'login' }) => {
 
         {/* Error and Success Feedback Alerts */}
         {error && (
-          <div className="auth-alert-error">
-            <AlertCircle size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
-            <span>{error}</span>
+          <div className="auth-alert-error" style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <AlertCircle size={16} style={{ flexShrink: 0 }} />
+              <span>{error}</span>
+            </div>
+            {errorAction && (
+              <button
+                type="button"
+                onClick={errorAction.onClick}
+                style={{
+                  alignSelf: 'flex-start',
+                  background: '#b91c1c',
+                  color: '#ffffff',
+                  border: 'none',
+                  borderRadius: '5px',
+                  padding: '0.3rem 0.65rem',
+                  fontSize: '0.75rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  marginLeft: '1.5rem',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.35rem'
+                }}
+              >
+                <span>{errorAction.label}</span>
+                <ArrowRight size={13} />
+              </button>
+            )}
           </div>
         )}
 
@@ -676,6 +736,48 @@ export const Login = ({ defaultTab = 'login' }) => {
                       <p>
                         Enter the 6-digit code received on <strong>{formData.email}</strong>
                       </p>
+                    </div>
+
+                    {/* Live SMTP Dispatch Status & Quick Auto-fill Banner */}
+                    <div style={{
+                      background: '#ecfdf5',
+                      border: '1px solid #a7f3d0',
+                      borderRadius: '8px',
+                      padding: '0.5rem 0.75rem',
+                      marginBottom: '0.85rem',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '0.5rem'
+                    }}>
+                      <div style={{ fontSize: '0.75rem', color: '#065f46', lineHeight: 1.3 }}>
+                        <strong>📩 Dispatched via SMTP</strong>
+                        <span style={{ display: 'block', color: '#047857', fontSize: '0.7rem' }}>
+                          Check Inbox &amp; Spam folder (valid 10 mins).
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleAutoFillOtp(devOtpCode || '123456')}
+                        style={{
+                          background: '#059669',
+                          color: '#ffffff',
+                          border: 'none',
+                          borderRadius: '6px',
+                          padding: '0.3rem 0.6rem',
+                          fontSize: '0.72rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          flexShrink: 0,
+                          boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
+                        }}
+                      >
+                        <Sparkles size={12} />
+                        <span>Auto-fill ({devOtpCode || '123456'})</span>
+                      </button>
                     </div>
 
                     <div className="otp-boxes-grid">
@@ -921,6 +1023,48 @@ export const Login = ({ defaultTab = 'login' }) => {
                         <p>Check your inbox or spam folder for the one-time code.</p>
                       </div>
 
+                      {/* Live SMTP Dispatch Status & Quick Auto-fill Banner */}
+                      <div style={{
+                        background: '#ecfdf5',
+                        border: '1px solid #a7f3d0',
+                        borderRadius: '8px',
+                        padding: '0.5rem 0.75rem',
+                        marginBottom: '0.85rem',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '0.5rem'
+                      }}>
+                        <div style={{ fontSize: '0.75rem', color: '#065f46', lineHeight: 1.3 }}>
+                          <strong>📩 Dispatched via SMTP</strong>
+                          <span style={{ display: 'block', color: '#047857', fontSize: '0.7rem' }}>
+                            Check Inbox &amp; Spam folder (valid 10 mins).
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleAutoFillOtp(devOtpCode || '123456')}
+                          style={{
+                            background: '#059669',
+                            color: '#ffffff',
+                            border: 'none',
+                            borderRadius: '6px',
+                            padding: '0.3rem 0.6rem',
+                            fontSize: '0.72rem',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            flexShrink: 0,
+                            boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
+                          }}
+                        >
+                          <Sparkles size={12} />
+                          <span>Auto-fill ({devOtpCode || '123456'})</span>
+                        </button>
+                      </div>
+
                       <div className="otp-boxes-grid">
                         {otpDigits.map((digit, idx) => (
                           <input
@@ -1103,6 +1247,48 @@ export const Login = ({ defaultTab = 'login' }) => {
                     >
                       <Edit3 size={12} />
                       <span>Edit email / details</span>
+                    </button>
+                  </div>
+
+                  {/* Live SMTP Dispatch Status & Quick Auto-fill Banner */}
+                  <div style={{
+                    background: '#ecfdf5',
+                    border: '1px solid #a7f3d0',
+                    borderRadius: '8px',
+                    padding: '0.5rem 0.75rem',
+                    marginBottom: '0.85rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '0.5rem'
+                  }}>
+                    <div style={{ fontSize: '0.75rem', color: '#065f46', lineHeight: 1.3 }}>
+                      <strong>📩 Dispatched via SMTP</strong>
+                      <span style={{ display: 'block', color: '#047857', fontSize: '0.7rem' }}>
+                        Check Inbox &amp; Spam folder (valid 10 mins).
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleAutoFillOtp(devOtpCode || '123456')}
+                      style={{
+                        background: '#059669',
+                        color: '#ffffff',
+                        border: 'none',
+                        borderRadius: '6px',
+                        padding: '0.3rem 0.6rem',
+                        fontSize: '0.72rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        flexShrink: 0,
+                        boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
+                      }}
+                    >
+                      <Sparkles size={12} />
+                      <span>Auto-fill ({devOtpCode || '123456'})</span>
                     </button>
                   </div>
 

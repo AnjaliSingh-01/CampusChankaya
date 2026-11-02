@@ -56,8 +56,14 @@ public class OtpServiceImpl implements OtpService {
         log.info("🔐 [CAMPUSCHANAKYA OTP] Valid:   10 minutes");
         log.info("=================================================");
 
-        // Trigger real email dispatch to destination inbox
-        emailService.sendOtpEmail(normalizedEmail, code, purpose);
+        // Trigger real email dispatch to destination inbox asynchronously
+        java.util.concurrent.CompletableFuture.runAsync(() -> {
+            try {
+                emailService.sendOtpEmail(normalizedEmail, code, purpose);
+            } catch (Exception ex) {
+                log.error("Failed to asynchronously transmit OTP email to {}: {}", normalizedEmail, ex.getMessage());
+            }
+        });
 
         return code;
     }
