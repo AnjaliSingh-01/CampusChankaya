@@ -44,10 +44,15 @@ public class SecurityConfig {
         config.setAllowedOriginPatterns(List.of(
                 "http://localhost:[*]",
                 "http://127.0.0.1:[*]",
+                "http://10.*:[*]",
+                "http://192.168.*:[*]",
+                "http://172.*:[*]",
                 "https://*.vercel.app",
+                "https://campus-chanakya.vercel.app",
+                "https://campuschankya.vercel.app",
                 "https://*.onrender.com",
                 "https://*.netlify.app",
-                "https://campuschankya.vercel.app"
+                "*"
         ));
         config.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"));
         config.setAllowedHeaders(Arrays.asList(
