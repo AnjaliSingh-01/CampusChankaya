@@ -42,15 +42,14 @@ public class DataInitializer implements CommandLineRunner {
     public void run(String... args) {
         log.info("Purging any unapproved / mock accounts. Enforcing STRICTLY the 5 user-provided accounts...");
 
-        // 0. Purge any extraneous/fake test accounts from database
+        // 0. Purge ONLY fake/mock template accounts (never delete real registered users)
         try {
-            jdbcTemplate.execute("DELETE FROM student_profiles WHERE user_id IN (SELECT id FROM users WHERE email NOT IN ('kavyauncut@gmail.com', 'ranarainam@gmail.com', 'kavyakhurana70@gmail.com', 'kashishhrajput15@gmail.com', 'anjalimalik.7056408607.12@gmail.com'))");
-            jdbcTemplate.execute("DELETE FROM project_submissions WHERE student_id IN (SELECT id FROM users WHERE email NOT IN ('kavyauncut@gmail.com', 'ranarainam@gmail.com', 'kavyakhurana70@gmail.com', 'kashishhrajput15@gmail.com', 'anjalimalik.7056408607.12@gmail.com'))");
-            jdbcTemplate.execute("DELETE FROM mentorship_slots WHERE alumni_id IN (SELECT id FROM users WHERE email NOT IN ('kavyauncut@gmail.com', 'ranarainam@gmail.com', 'kavyakhurana70@gmail.com', 'kashishhrajput15@gmail.com', 'anjalimalik.7056408607.12@gmail.com'))");
-            jdbcTemplate.execute("DELETE FROM projects WHERE alumni_id IN (SELECT id FROM users WHERE email NOT IN ('kavyauncut@gmail.com', 'ranarainam@gmail.com', 'kavyakhurana70@gmail.com', 'kashishhrajput15@gmail.com', 'anjalimalik.7056408607.12@gmail.com'))");
-            jdbcTemplate.execute("DELETE FROM jobs WHERE recruiter_id IN (SELECT id FROM users WHERE email NOT IN ('kavyauncut@gmail.com', 'ranarainam@gmail.com', 'kavyakhurana70@gmail.com', 'kashishhrajput15@gmail.com', 'anjalimalik.7056408607.12@gmail.com'))");
-            jdbcTemplate.execute("UPDATE colleges SET college_admin_id = NULL");
-            jdbcTemplate.execute("DELETE FROM users WHERE email NOT IN ('kavyauncut@gmail.com', 'ranarainam@gmail.com', 'kavyakhurana70@gmail.com', 'kashishhrajput15@gmail.com', 'anjalimalik.7056408607.12@gmail.com')");
+            jdbcTemplate.execute("DELETE FROM student_profiles WHERE user_id IN (SELECT id FROM users WHERE email LIKE '%@campus.edu' OR email LIKE '%@campuschanakya.edu')");
+            jdbcTemplate.execute("DELETE FROM project_submissions WHERE student_id IN (SELECT id FROM users WHERE email LIKE '%@campus.edu' OR email LIKE '%@campuschanakya.edu')");
+            jdbcTemplate.execute("DELETE FROM mentorship_slots WHERE alumni_id IN (SELECT id FROM users WHERE email LIKE '%@campus.edu' OR email LIKE '%@campuschanakya.edu')");
+            jdbcTemplate.execute("DELETE FROM projects WHERE alumni_id IN (SELECT id FROM users WHERE email LIKE '%@campus.edu' OR email LIKE '%@campuschanakya.edu')");
+            jdbcTemplate.execute("DELETE FROM jobs WHERE recruiter_id IN (SELECT id FROM users WHERE email LIKE '%@campus.edu' OR email LIKE '%@campuschanakya.edu')");
+            jdbcTemplate.execute("DELETE FROM users WHERE email LIKE '%@campus.edu' OR email LIKE '%@campuschanakya.edu'");
         } catch (Exception ex) {
             log.debug("Database user purge check: {}", ex.getMessage());
         }
