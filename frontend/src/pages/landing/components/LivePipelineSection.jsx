@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowRight, CheckCircle2, ShieldCheck, TrendingUp, BarChart2, Award, Building, Sparkles } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ShieldCheck, TrendingUp, BarChart2, Award, Building } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export const LivePipelineSection = ({ onOpenDemo }) => {

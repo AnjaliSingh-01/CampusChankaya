@@ -5,7 +5,6 @@ import client from '../api/client';
 import {
   LayoutDashboard,
   Award,
-  Sparkles,
   RefreshCw,
   Briefcase,
   FileText,
@@ -3025,7 +3024,7 @@ export const StudentDashboard = () => {
               {[
                 { id: 'profile', label: 'My Profile', icon: UserCheck },
                 { id: 'ai-interview', label: 'AI Mock Viva', icon: Bot },
-                { id: 'ai-coach', label: 'AI Coach', icon: Sparkles },
+                { id: 'ai-coach', label: 'Prep Coach', icon: Compass },
                 { id: 'verified-badges', label: 'Verified Skill Badges', icon: Award },
                 { id: 'jobs', label: 'Job Marketplace', icon: Briefcase },
                 { id: 'alumni-mentorship', label: 'Alumni Mentorship', icon: Users },
@@ -3177,7 +3176,7 @@ export const StudentDashboard = () => {
                   onClick={() => handleTabChange('ai-coach')}
                   className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-[#064e3b] border border-emerald-300 text-xs font-bold transition-all flex items-center gap-1.5 shadow-xs"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                  <Compass className="w-3.5 h-3.5 text-emerald-600" />
                   AI Coach
                 </button>
                 <button
@@ -3701,7 +3700,7 @@ export const StudentDashboard = () => {
                           AI PROCTORED ASSESSMENTS
                         </span>
                         <span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500">
-                          <Sparkles className="w-3 h-3 text-amber-500" /> Dynamic Question Generation
+                          Dynamic Question Generation
                         </span>
                       </div>
                       <h3 className="text-xl font-extrabold text-slate-900 mt-2">
@@ -3782,7 +3781,6 @@ export const StudentDashboard = () => {
                         onClick={() => handleStartSkillAssessment(skillInputName)}
                         className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-700 hover:to-teal-800 text-white text-xs font-bold transition-all shadow-md shadow-emerald-600/20 flex items-center justify-center gap-1.5 cursor-pointer"
                       >
-                        <Sparkles className="w-3.5 h-3.5" />
                         <span>Prepare Assessment</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </button>
@@ -4724,7 +4722,7 @@ export const StudentDashboard = () => {
                       {/* AI Root-Cause Insight */}
                       <div className="p-3 rounded-xl bg-white border border-slate-200 space-y-1">
                         <div className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800 flex items-center gap-1">
-                          <Sparkles className="w-3 h-3 text-emerald-600" />
+                          <Target className="w-3 h-3 text-emerald-600" />
                           <span>AI Root-Cause Diagnosis</span>
                         </div>
                         <p className="text-xs text-slate-700 leading-relaxed">

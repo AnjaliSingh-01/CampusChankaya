@@ -6,7 +6,6 @@ import {
   AlertTriangle,
   Download,
   Printer,
-  Sparkles,
   Search,
   Check,
   Plus,

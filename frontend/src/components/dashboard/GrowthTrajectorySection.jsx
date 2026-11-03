@@ -8,7 +8,6 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
-  Sparkles,
   BarChart3,
   Layers,
   ArrowUpRight,

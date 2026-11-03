@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
   Bot,
-  Sparkles,
   Mic,
   MicOff,
   Volume2,
@@ -427,7 +426,6 @@ const AiMockVivaSection = ({ user, profile, onAssessmentRecorded }) => {
                 onClick={handleEvaluateAnswer}
                 className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white text-xs font-bold shadow-md shadow-amber-600/20 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
               >
-                <Sparkles className="w-3.5 h-3.5" />
                 <span>{evaluating ? 'Analyzing 4-Pillar Rubric...' : 'Evaluate & Score Answer'}</span>
               </button>
             </div>

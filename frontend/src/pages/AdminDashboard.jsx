@@ -27,8 +27,7 @@ import {
   Search,
   Filter,
   RefreshCw,
-  Sparkles
-} from 'lucide-react';
+  } from 'lucide-react';
 
 export const AdminDashboard = () => {
   const { user, logout } = useAuth();

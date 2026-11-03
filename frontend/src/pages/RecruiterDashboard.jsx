@@ -13,7 +13,6 @@ import {
   CheckCircle,
   CheckCircle2,
   Clock,
-  Sparkles,
   Search,
   Filter,
   ExternalLink,

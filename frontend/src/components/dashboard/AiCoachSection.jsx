@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Bot,
-  Sparkles,
   Zap,
   CheckCircle2,
   AlertTriangle,
@@ -407,7 +406,6 @@ const AiCoachSection = ({ user, profile, onNavigateTab }) => {
                   onClick={() => onNavigateTab('ai-interview')}
                   className="w-full py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
                   <span>Launch Live AI Mock Viva</span>
                 </button>
               </div>

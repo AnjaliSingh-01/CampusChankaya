@@ -11,8 +11,7 @@ import {
   Layers,
   Award,
   Clock,
-  Sparkles
-} from 'lucide-react';
+  } from 'lucide-react';
 import '../css/enhanced_hero.css';
 
 export const HeroSection = ({ onOpenDemo }) => {
@@ -200,7 +199,6 @@ export const HeroSection = ({ onOpenDemo }) => {
             </Link>
 
             <Link to="/signup" className="btn-light-secondary">
-              <Sparkles size={15} color="#059669" />
               <span>Register Candidate</span>
             </Link>
           </div>

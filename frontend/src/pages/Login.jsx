@@ -20,7 +20,6 @@ import {
   RotateCw,
   Edit3,
   ShieldCheck,
-  Sparkles,
   Briefcase,
   Users
 } from 'lucide-react';
@@ -1059,8 +1058,7 @@ export const Login = ({ defaultTab = 'login' }) => {
                   className="btn-submit-primary"
                   style={{ marginTop: '0.5rem' }}
                 >
-                  <Sparkles size={16} />
-                  <span>{otpSending ? 'Dispatching Verification Code...' : 'Create Account & Send Code'}</span>
+                                    <span>{otpSending ? 'Dispatching Verification Code...' : 'Create Account & Send Code'}</span>
                   <ArrowRight size={16} />
                 </button>
               </form>
@@ -1174,6 +1172,28 @@ export const Login = ({ defaultTab = 'login' }) => {
         </div>
 
       </div>
+
+      {welcomeModal && (
+        <div className="welcome-modal-overlay">
+          <div className="welcome-modal-card">
+            <div className="welcome-modal-icon">
+              <CheckCircle2 size={32} />
+            </div>
+            <div className="welcome-role-badge">
+              {welcomeModal.role}
+            </div>
+            <h3 className="welcome-modal-title">
+              Welcome, {welcomeModal.name}!
+            </h3>
+            <p className="welcome-modal-sub">
+              Signed in successfully. Redirecting to your dashboard...
+            </p>
+            <div className="welcome-progress-track">
+              <div className="welcome-progress-bar"></div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Back to Home Link */}
       <div className="auth-back-home">

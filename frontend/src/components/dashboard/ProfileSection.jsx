@@ -5,7 +5,6 @@ import {
   Award,
   BookOpen,
   GraduationCap,
-  Sparkles,
   CheckCircle2,
   ExternalLink,
   Code2,

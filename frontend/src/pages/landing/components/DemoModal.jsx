@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
 import { 
   X, 
-  Sparkles, 
   GraduationCap, 
   Users, 
   Briefcase, 
@@ -168,7 +167,6 @@ export const DemoModal = ({ isOpen, onClose }) => {
 
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#059669', fontWeight: 800, fontSize: '0.78rem', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: '0.35rem' }}>
-          <Sparkles size={16} />
           <span>Interactive Academic Viva &amp; Demo Console</span>
         </div>
 

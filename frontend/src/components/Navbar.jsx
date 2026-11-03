@@ -15,8 +15,8 @@ import {
   Users,
   Code2,
   ExternalLink,
-  Sparkles,
-  X
+  CheckCircle2,
+X
 } from 'lucide-react';
 import LogoutModal from './dashboard/LogoutModal';
 
@@ -156,7 +156,7 @@ export const Navbar = () => {
             justifyContent: 'center',
             flexShrink: 0
           }}>
-            <Sparkles size={20} />
+            <CheckCircle2 size={20} />
           </div>
           <div>
             <div style={{ fontSize: '0.9rem', fontWeight: 800, color: '#0f172a' }}>

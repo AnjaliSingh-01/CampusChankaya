@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import client from '../api/client';
 import Card from '../components/Card';
-import { Sparkles, CheckCircle2, Clock, Calendar, ArrowRight, ShieldCheck, BookOpen, AlertCircle, X } from 'lucide-react';
+import { CheckCircle2, Clock, Calendar, ArrowRight, ShieldCheck, BookOpen, AlertCircle, X } from 'lucide-react';
 
 export const RedemptionView = () => {
   const [plans, setPlans] = useState([]);
@@ -52,7 +52,7 @@ export const RedemptionView = () => {
             Automated Academic Remediation
           </span>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2 flex items-center gap-2 tracking-tight">
-            AI Redemption Roadmaps <Sparkles className="w-6 h-6 text-amber-600" />
+            Redemption Roadmaps
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-xl">
             When an assessment score falls below cutoff, CampusChanakya generates a targeted 3-day recovery schedule to reinforce conceptual weak spots before unlocking re-tests.
@@ -119,7 +119,7 @@ export const RedemptionView = () => {
                 key={plan.id}
                 title={`3-Day Remediation: ${plan.assessment?.skill?.name || 'Java OOP'}`}
                 subtitle={`Identified Weak Topics: ${plan.weakTags}`}
-                icon={Sparkles}
+                icon={CheckCircle2}
                 action={
                   plan.completed ? (
                     <span className="px-3 py-1 rounded-lg bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200">

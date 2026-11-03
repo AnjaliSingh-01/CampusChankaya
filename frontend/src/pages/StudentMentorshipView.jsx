@@ -22,7 +22,6 @@ import {
   Send,
   X,
   RefreshCw,
-  Sparkles,
   Layers,
   ChevronRight
 } from 'lucide-react';

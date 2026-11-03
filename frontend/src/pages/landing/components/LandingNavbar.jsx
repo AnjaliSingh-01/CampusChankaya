@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, GraduationCap, Menu, X, Sparkles, ArrowRight } from 'lucide-react';
+import { Search, GraduationCap, Menu, X, ArrowRight } from 'lucide-react';
 
 export const LandingNavbar = ({ onOpenSearch, onOpenDemo }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -56,8 +56,7 @@ export const LandingNavbar = ({ onOpenSearch, onOpenDemo }) => {
                 }}
               >
                 {item.label === 'Portals & Viva' && (
-                  <Sparkles size={13} color="#059669" style={{ display: 'inline', marginRight: '4px' }} />
-                )}
+                  )}
                 {item.label}
               </a>
             </li>
@@ -71,7 +70,6 @@ export const LandingNavbar = ({ onOpenSearch, onOpenDemo }) => {
               }}
               className="btn-drawer-portals"
             >
-              <Sparkles size={14} />
               <span>Launch Demo Console</span>
             </button>
             <Link 
