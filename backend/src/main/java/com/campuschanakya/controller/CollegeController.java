@@ -186,3 +186,4 @@ public class CollegeController {
         }).orElseGet(() -> ResponseEntity.notFound().build());
     }
 }
+

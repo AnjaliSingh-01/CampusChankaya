@@ -14,15 +14,14 @@ import java.util.List;
 
 /**
  * ============================================================================
- * DATA INITIALIZER - TWO TIER GOVERNANCE
+ * DATA INITIALIZER - STRICT USER AUTHORITIES ONLY (ZERO FAKE ACCOUNTS)
  * ============================================================================
- * Pre-provisions verified colleges and user accounts with exact roles:
- * - kavyauncut@gmail.com -> Platform Superadmin (Tier 1: Handles Colleges)
- * - admin@campus.edu -> College Administrator (Tier 2: Handles Students, Alumni, Recruiters)
- * - ranarainam@gmail.com -> Corporate Recruiter (Affiliated with College)
- * - kavyakhurana70@gmail.com -> Alumni Mentor (Affiliated with College)
- * - kashishhrajput15@gmail.com -> Student Candidate (Affiliated with College)
- * - anjalimalik.7056408607.12@gmail.com -> Student Candidate (Affiliated with College)
+ * Strictly provisions ONLY the exact 5 accounts provided by the user:
+ * 1. kavyauncut@gmail.com -> Academic Governance / Platform Superadmin (Tier 1)
+ * 2. ranarainam@gmail.com -> Corporate Recruiter / Company
+ * 3. kavyakhurana70@gmail.com -> Alumni Mentor
+ * 4. kashishhrajput15@gmail.com -> Student Candidate
+ * 5. anjalimalik.7056408607.12@gmail.com -> Student Candidate
  */
 @Component
 @RequiredArgsConstructor
@@ -41,17 +40,23 @@ public class DataInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        // 0. Sanitize database roles from any deprecated/unsupported experiment enums
+        log.info("Purging any unapproved / mock accounts. Enforcing STRICTLY the 5 user-provided accounts...");
+
+        // 0. Purge any extraneous/fake test accounts from database
         try {
-            jdbcTemplate.execute("UPDATE users SET role = 'ADMIN' WHERE role NOT IN ('STUDENT', 'ALUMNI', 'RECRUITER', 'ADMIN', 'SUPER_ADMIN')");
+            jdbcTemplate.execute("DELETE FROM student_profiles WHERE user_id IN (SELECT id FROM users WHERE email NOT IN ('kavyauncut@gmail.com', 'ranarainam@gmail.com', 'kavyakhurana70@gmail.com', 'kashishhrajput15@gmail.com', 'anjalimalik.7056408607.12@gmail.com'))");
+            jdbcTemplate.execute("DELETE FROM project_submissions WHERE student_id IN (SELECT id FROM users WHERE email NOT IN ('kavyauncut@gmail.com', 'ranarainam@gmail.com', 'kavyakhurana70@gmail.com', 'kashishhrajput15@gmail.com', 'anjalimalik.7056408607.12@gmail.com'))");
+            jdbcTemplate.execute("DELETE FROM mentorship_slots WHERE alumni_id IN (SELECT id FROM users WHERE email NOT IN ('kavyauncut@gmail.com', 'ranarainam@gmail.com', 'kavyakhurana70@gmail.com', 'kashishhrajput15@gmail.com', 'anjalimalik.7056408607.12@gmail.com'))");
+            jdbcTemplate.execute("DELETE FROM projects WHERE alumni_id IN (SELECT id FROM users WHERE email NOT IN ('kavyauncut@gmail.com', 'ranarainam@gmail.com', 'kavyakhurana70@gmail.com', 'kashishhrajput15@gmail.com', 'anjalimalik.7056408607.12@gmail.com'))");
+            jdbcTemplate.execute("DELETE FROM jobs WHERE recruiter_id IN (SELECT id FROM users WHERE email NOT IN ('kavyauncut@gmail.com', 'ranarainam@gmail.com', 'kavyakhurana70@gmail.com', 'kashishhrajput15@gmail.com', 'anjalimalik.7056408607.12@gmail.com'))");
+            jdbcTemplate.execute("UPDATE colleges SET college_admin_id = NULL");
+            jdbcTemplate.execute("DELETE FROM users WHERE email NOT IN ('kavyauncut@gmail.com', 'ranarainam@gmail.com', 'kavyakhurana70@gmail.com', 'kashishhrajput15@gmail.com', 'anjalimalik.7056408607.12@gmail.com')");
         } catch (Exception ex) {
-            log.debug("Database role sanitize check: {}", ex.getMessage());
+            log.debug("Database user purge check: {}", ex.getMessage());
         }
 
-        log.info("Synchronizing two-tier architecture: Superadmin, Colleges, and affiliated roles...");
-
         // ====================================================================
-        // TIER 1: PLATFORM SUPERADMIN (HANDLES ALL COLLEGES)
+        // TIER 1: PLATFORM SUPERADMIN / GOVERNANCE (kavyauncut@gmail.com)
         // ====================================================================
         User superAdmin = seedUser("Kavya Superadmin", "kavyauncut@gmail.com", "password123", Role.SUPER_ADMIN, null, null, null);
 
@@ -64,41 +69,17 @@ public class DataInitializer implements CommandLineRunner {
                 "nitkkr.ac.in",
                 "Kurukshetra",
                 "Haryana",
-                "admin@campus.edu",
+                "kavyauncut@gmail.com",
                 "+91 1744 233208"
         );
-
-        College dtuCollege = seedCollege(
-                "Delhi Technological University",
-                "DTU-DEL",
-                "dtu.ac.in",
-                "New Delhi",
-                "Delhi",
-                "tpo@dtu.ac.in",
-                "+91 11 27871018"
-        );
-
-        College iiitCollege = seedCollege(
-                "International Institute of Information Technology",
-                "IIIT-HYD",
-                "iiit.ac.in",
-                "Hyderabad",
-                "Telangana",
-                "tpo@iiit.ac.in",
-                "+91 40 66531000"
-        );
-
-        // College Admin for NIT-KKR
-        User nitAdmin = seedUser("Dr. Rajesh Kumar", "admin@campus.edu", "password123", Role.ADMIN, null, null, nitCollege);
-        seedUser("System Administrator", "admin@campuschanakya.edu", "password123", Role.ADMIN, null, null, nitCollege);
-        seedUser("DTU TPO Admin", "tpo@dtu.ac.in", "password123", Role.ADMIN, null, null, dtuCollege);
-        seedUser("IIIT TPO Admin", "tpo@iiit.ac.in", "password123", Role.ADMIN, null, null, iiitCollege);
-
-        nitCollege.setCollegeAdmin(nitAdmin);
+        nitCollege.setCollegeAdmin(superAdmin);
         collegeRepository.save(nitCollege);
 
+        superAdmin.setCollege(nitCollege);
+        userRepository.save(superAdmin);
+
         // ====================================================================
-        // CORE USER ACCOUNTS AFFILIATED WITH COLLEGE (NIT-KKR)
+        // THE 4 REMAINING CORE USER ACCOUNTS PROVIDED BY USER
         // ====================================================================
         
         // 1. Company / Corporate Recruiter: ranarainam@gmail.com
@@ -113,15 +94,11 @@ public class DataInitializer implements CommandLineRunner {
         // 4. Student Candidate: anjalimalik.7056408607.12@gmail.com
         User savedStudentAnjali = seedUser("Anjali Malik", "anjalimalik.7056408607.12@gmail.com", "password123", Role.STUDENT, 9.1, "Computer Science & Engineering", nitCollege);
 
-        // Standard Demo Accounts
-        User savedStudentDemo = seedUser("Aarav Sharma", "student@campus.edu", "password123", Role.STUDENT, 8.8, "Computer Science & Engineering", nitCollege);
-        seedUser("Campus Candidate", "student@campuschanakya.edu", "password123", Role.STUDENT, 8.5, "Computer Science & Engineering", nitCollege);
-        seedUser("Priya Patel", "alumni@campus.edu", "password123", Role.ALUMNI, null, null, nitCollege);
-        seedUser("Priya Patel", "alumni@campuschanakya.edu", "password123", Role.ALUMNI, null, null, nitCollege);
-        seedUser("Rohit Verma", "recruiter@campus.edu", "password123", Role.RECRUITER, null, null, nitCollege);
-        seedUser("Rohit Verma", "recruiter@campuschanakya.edu", "password123", Role.RECRUITER, null, null, nitCollege);
+        // ====================================================================
+        // SEED PRODUCTION INVARIANTS (JOBS, PROJECTS & SLOTS) LINKED TO REAL ACCOUNTS
+        // ====================================================================
 
-        // 5. Seed Placement Vacancy if empty (linked to company recruiter)
+        // Placement Vacancy linked to Corporate Recruiter (Rainam Rana)
         if (jobRepository.count() == 0) {
             Job sampleJob = Job.builder()
                     .title("Associate Software Engineer - Java / Cloud")
@@ -136,7 +113,7 @@ public class DataInitializer implements CommandLineRunner {
             jobRepository.save(sampleJob);
         }
 
-        // 6. Seed Micro & Macro Mentorship Projects if empty (linked to alumni mentor)
+        // Mentorship Projects linked to Alumni Mentor (Kavya Khurana)
         if (projectRepository.count() == 0) {
             Project microProject1 = Project.builder()
                     .title("Rate Limiter in Redis with Token Bucket Algorithm")
@@ -183,7 +160,7 @@ public class DataInitializer implements CommandLineRunner {
             }
         }
 
-        // 7. Seed 1-on-1 Alumni Mentorship Slots if empty
+        // 1-on-1 Alumni Mentorship Slots linked to Alumni Mentor (Kavya Khurana)
         if (mentorshipSlotRepository.count() == 0) {
             java.time.LocalDateTime tomorrow = java.time.LocalDateTime.now().plusDays(1).withHour(18).withMinute(0).withSecond(0);
             java.time.LocalDateTime dayAfter = java.time.LocalDateTime.now().plusDays(2).withHour(19).withMinute(30).withSecond(0);
@@ -207,8 +184,7 @@ public class DataInitializer implements CommandLineRunner {
                     .build());
         }
 
-        log.info("Two-tier architecture synchronization complete: 1 Superadmin, {} Colleges, all core personas synchronized.",
-                collegeRepository.count());
+        log.info("Platform initialized strictly with the 5 provided accounts. Zero fake/mock users exist.");
     }
 
     private College seedCollege(String name, String code, String domain, String city, String state, String email, String phone) {

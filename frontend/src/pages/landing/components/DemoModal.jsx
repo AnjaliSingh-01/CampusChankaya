@@ -28,9 +28,9 @@ export const DemoModal = ({ isOpen, onClose }) => {
     {
       role: 'STUDENT',
       title: 'Student Candidate',
-      email: 'student@campus.edu',
+      email: 'anjalimalik.7056408607.12@gmail.com',
       password: 'password123',
-      name: 'Aarav Sharma · CSE (8.8 CGPA)',
+      name: 'Anjali Malik · CSE (9.1 CGPA)',
       icon: GraduationCap,
       color: '#059669',
       bgColor: '#ecfdf5',
@@ -47,9 +47,9 @@ export const DemoModal = ({ isOpen, onClose }) => {
     {
       role: 'ALUMNI',
       title: 'Alumni Mentor',
-      email: 'alumni@campus.edu',
+      email: 'kavyakhurana70@gmail.com',
       password: 'password123',
-      name: 'Priya Patel · Staff Engineer',
+      name: 'Kavya Khurana · Alumni Mentor',
       icon: Users,
       color: '#0284c7',
       bgColor: '#f0f9ff',
@@ -66,9 +66,9 @@ export const DemoModal = ({ isOpen, onClose }) => {
     {
       role: 'RECRUITER',
       title: 'Corporate Recruiter',
-      email: 'recruiter@campus.edu',
+      email: 'ranarainam@gmail.com',
       password: 'password123',
-      name: 'Rohit Verma · Talent Acquisition Lead',
+      name: 'Rainam Rana · Corporate Recruiter',
       icon: Briefcase,
       color: '#7c3aed',
       bgColor: '#f5f3ff',
@@ -83,20 +83,20 @@ export const DemoModal = ({ isOpen, onClose }) => {
       ]
     },
     {
-      role: 'ADMIN',
-      title: 'System Administrator',
-      email: 'admin@campus.edu',
+      role: 'SUPER_ADMIN',
+      title: 'Academic Governance & Superadmin',
+      email: 'kavyauncut@gmail.com',
       password: 'password123',
-      name: 'Academic TPO Governance Cell',
+      name: 'Kavya Superadmin · Academic Governance',
       icon: ShieldCheck,
       color: '#0f172a',
       bgColor: '#f8fafc',
       borderColor: '#cbd5e1',
       destination: '/admin',
-      badge: 'Admin Governance',
+      badge: 'Superadmin Tier 1',
       features: [
         'OOPJ & SOLID Design viva reference architecture audit',
-        'Real-time anti-cheat proctoring incident & strike telemetry',
+        'Two-tier governance: Handle and onboard colleges',
         'University-wide student and recruiter stakeholder directory',
         'H2 Database metrics and system infrastructure telemetry'
       ]

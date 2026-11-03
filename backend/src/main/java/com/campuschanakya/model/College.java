@@ -54,3 +54,4 @@ public class College extends BaseEntity {
     @JsonIgnoreProperties({"hibernateLazyInitializer", "handler", "college"})
     private User collegeAdmin;
 }
+

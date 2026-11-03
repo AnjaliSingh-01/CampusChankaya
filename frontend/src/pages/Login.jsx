@@ -440,10 +440,11 @@ export const Login = ({ defaultTab = 'login' }) => {
         const emailLower = formData.email.trim().toLowerCase();
         let role = 'STUDENT';
         let name = formData.email.split('@')[0] || 'User';
-        if (emailLower.includes('recruiter')) { role = 'RECRUITER'; name = 'Rohit Verma'; }
-        else if (emailLower.includes('alumni')) { role = 'ALUMNI'; name = 'Priya Patel'; }
-        else if (emailLower.includes('admin')) { role = 'ADMIN'; name = 'Academic Admin'; }
-        else if (emailLower.includes('student')) { role = 'STUDENT'; name = 'Aarav Sharma'; }
+        if (emailLower.includes('ranarainam')) { role = 'RECRUITER'; name = 'Rainam Rana'; }
+        else if (emailLower.includes('kavyauncut')) { role = 'SUPER_ADMIN'; name = 'Kavya Superadmin'; }
+        else if (emailLower.includes('kavyakhurana70')) { role = 'ALUMNI'; name = 'Kavya Khurana'; }
+        else if (emailLower.includes('kashishhrajput15')) { role = 'STUDENT'; name = 'Kashish Rajput'; }
+        else if (emailLower.includes('anjalimalik')) { role = 'STUDENT'; name = 'Anjali Malik'; }
 
         const fallbackUser = {
           userId: Date.now(),
@@ -541,9 +542,11 @@ export const Login = ({ defaultTab = 'login' }) => {
       if (!err.response || err.response.status === 0) {
         let role = 'STUDENT';
         let name = 'Aarav Sharma';
-        if (email.includes('recruiter')) { role = 'RECRUITER'; name = 'Rohit Verma'; }
-        else if (email.includes('alumni')) { role = 'ALUMNI'; name = 'Priya Patel'; }
-        else if (email.includes('admin')) { role = 'ADMIN'; name = 'Academic Admin'; }
+        if (email.includes('ranarainam')) { role = 'RECRUITER'; name = 'Rainam Rana'; }
+        else if (email.includes('kavyauncut')) { role = 'SUPER_ADMIN'; name = 'Kavya Superadmin'; }
+        else if (email.includes('kavyakhurana70')) { role = 'ALUMNI'; name = 'Kavya Khurana'; }
+        else if (email.includes('kashishhrajput15')) { role = 'STUDENT'; name = 'Kashish Rajput'; }
+        else if (email.includes('anjalimalik')) { role = 'STUDENT'; name = 'Anjali Malik'; }
 
         const fallbackUser = {
           userId: Date.now(),
@@ -597,18 +600,6 @@ export const Login = ({ defaultTab = 'login' }) => {
                   className="corner-demo-item"
                   style={{ padding: '0.55rem 0.85rem', justifyContent: 'flex-start' }}
                 >
-                  <span style={{ fontWeight: 600, fontSize: '0.85rem', color: '#0f172a' }}>Super Admin</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={() => {
-                    setDemoDropdownOpen(false);
-                    handleQuickLogin('admin@campus.edu', 'ADMIN');
-                  }}
-                  className="corner-demo-item"
-                  style={{ padding: '0.55rem 0.85rem', justifyContent: 'flex-start' }}
-                >
                   <span style={{ fontWeight: 600, fontSize: '0.85rem', color: '#0f172a' }}>Admin</span>
                 </button>
                 <button
@@ -616,19 +607,7 @@ export const Login = ({ defaultTab = 'login' }) => {
                   disabled={loading}
                   onClick={() => {
                     setDemoDropdownOpen(false);
-                    handleQuickLogin('student@campus.edu', 'STUDENT');
-                  }}
-                  className="corner-demo-item"
-                  style={{ padding: '0.55rem 0.85rem', justifyContent: 'flex-start' }}
-                >
-                  <span style={{ fontWeight: 600, fontSize: '0.85rem', color: '#0f172a' }}>Student</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={() => {
-                    setDemoDropdownOpen(false);
-                    handleQuickLogin('recruiter@campus.edu', 'RECRUITER');
+                    handleQuickLogin('ranarainam@gmail.com', 'RECRUITER');
                   }}
                   className="corner-demo-item"
                   style={{ padding: '0.55rem 0.85rem', justifyContent: 'flex-start' }}
@@ -640,12 +619,36 @@ export const Login = ({ defaultTab = 'login' }) => {
                   disabled={loading}
                   onClick={() => {
                     setDemoDropdownOpen(false);
-                    handleQuickLogin('alumni@campus.edu', 'ALUMNI');
+                    handleQuickLogin('kavyakhurana70@gmail.com', 'ALUMNI');
                   }}
                   className="corner-demo-item"
                   style={{ padding: '0.55rem 0.85rem', justifyContent: 'flex-start' }}
                 >
                   <span style={{ fontWeight: 600, fontSize: '0.85rem', color: '#0f172a' }}>Alumni</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => {
+                    setDemoDropdownOpen(false);
+                    handleQuickLogin('kashishhrajput15@gmail.com', 'STUDENT');
+                  }}
+                  className="corner-demo-item"
+                  style={{ padding: '0.55rem 0.85rem', justifyContent: 'flex-start' }}
+                >
+                  <span style={{ fontWeight: 600, fontSize: '0.85rem', color: '#0f172a' }}>Student (Kashish)</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => {
+                    setDemoDropdownOpen(false);
+                    handleQuickLogin('anjalimalik.7056408607.12@gmail.com', 'STUDENT');
+                  }}
+                  className="corner-demo-item"
+                  style={{ padding: '0.55rem 0.85rem', justifyContent: 'flex-start' }}
+                >
+                  <span style={{ fontWeight: 600, fontSize: '0.85rem', color: '#0f172a' }}>Student (Anjali)</span>
                 </button>
               </div>
             </div>
@@ -763,7 +766,7 @@ export const Login = ({ defaultTab = 'login' }) => {
                     required
                     value={formData.email}
                     onChange={handleChange}
-                    placeholder="student@campus.edu"
+                    placeholder="e.g. your email address"
                     className="auth-input"
                     disabled={otpSent}
                   />
@@ -902,7 +905,7 @@ export const Login = ({ defaultTab = 'login' }) => {
                   required
                   value={formData.email}
                   onChange={handleChange}
-                  placeholder="student@campus.edu"
+                  placeholder="e.g. your email address"
                   className="auth-input"
                 />
               </div>
@@ -988,7 +991,7 @@ export const Login = ({ defaultTab = 'login' }) => {
                       required
                       value={formData.email}
                       onChange={handleChange}
-                      placeholder="you@campus.edu or gmail.com"
+                      placeholder="e.g. your email address"
                       className="auth-input"
                     />
                   </div>

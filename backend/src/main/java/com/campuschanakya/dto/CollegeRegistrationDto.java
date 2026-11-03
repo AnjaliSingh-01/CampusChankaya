@@ -31,3 +31,4 @@ public class CollegeRegistrationDto {
 
     private String password;
 }
+

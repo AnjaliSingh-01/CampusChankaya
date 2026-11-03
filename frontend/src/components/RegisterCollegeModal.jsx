@@ -395,3 +395,4 @@ export const RegisterCollegeModal = ({ isOpen, onClose, onSuccess }) => {
 };
 
 export default RegisterCollegeModal;
+

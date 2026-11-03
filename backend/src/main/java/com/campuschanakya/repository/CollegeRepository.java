@@ -13,3 +13,4 @@ public interface CollegeRepository extends JpaRepository<College, Long> {
     boolean existsByCode(String code);
     boolean existsByName(String name);
 }
+

@@ -382,7 +382,7 @@ export const AlumniDashboard = () => {
               </div>
               <div className="overflow-hidden">
                 <h3 className="text-sm font-extrabold text-white truncate">{user?.fullName || 'Alumni Mentor'}</h3>
-                <p className="text-[11px] text-emerald-200 font-medium truncate">{user?.email || 'alumni@campus.edu'}</p>
+                <p className="text-[11px] text-emerald-200 font-medium truncate">{user?.email || 'kavyakhurana70@gmail.com'}</p>
               </div>
             </div>
             <div className="mt-3 pt-2.5 border-t border-emerald-500/30 flex items-center justify-between text-[11px]">
