@@ -25,8 +25,7 @@ export const Navbar = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
-  const [roleMenuOpen, setRoleMenuOpen] = useState(false);
-  const [welcomeToast, setWelcomeToast] = useState(null);
+    const [welcomeToast, setWelcomeToast] = useState(null);
 
   useEffect(() => {
     const rawToast = sessionStorage.getItem('cc_show_welcome_toast');
@@ -44,47 +43,10 @@ export const Navbar = () => {
       }
     }
   }, [location.pathname]);
-  const menuRef = useRef(null);
-
-  useEffect(() => {
-    const handleOutsideClick = (e) => {
-      if (menuRef.current && !menuRef.current.contains(e.target)) {
-        setRoleMenuOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleOutsideClick);
-    return () => document.removeEventListener('mousedown', handleOutsideClick);
-  }, []);
-
   const handleConfirmLogout = () => {
     setShowLogoutModal(false);
     logout();
     navigate('/login');
-  };
-
-  const roleConfigs = [
-    { role: 'ADMIN', label: 'Admin', path: '/admin', email: 'admin@campus.edu' },
-    { role: 'STUDENT', label: 'Student', path: '/student', email: 'student@campus.edu' },
-    { role: 'RECRUITER', label: 'Recruiter', path: '/recruiter', email: 'recruiter@campus.edu' },
-    { role: 'ALUMNI', label: 'Alumni', path: '/alumni', email: 'alumni@campus.edu' }
-  ];
-
-  const handleQuickSwitchRole = async (target) => {
-    setRoleMenuOpen(false);
-    if (user?.role === target.role) {
-      navigate(target.path);
-      return;
-    }
-    try {
-      const res = await client.post('/auth/login', {
-        email: target.email,
-        password: 'password123'
-      });
-      login(res.data);
-      navigate(target.path);
-    } catch (err) {
-      navigate(target.path);
-    }
   };
 
   const getRoleDashboardLink = () => {
@@ -118,56 +80,7 @@ export const Navbar = () => {
 
         {/* Navigation / User Controls */}
         {user ? (
-          <div className="flex items-center gap-1.5 sm:gap-3 flex-shrink-0">
-            {/* Quick Portal Switcher Dropdown */}
-            <div className="relative" ref={menuRef}>
-              <button
-                onClick={() => setRoleMenuOpen(!roleMenuOpen)}
-                className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-emerald-100 hover:text-white border border-emerald-400/30 text-xs font-bold transition-all cursor-pointer shadow-xs"
-                title="Switch Portal Persona"
-              >
-                <RefreshCw className="w-3 h-3 sm:hidden" />
-                <span className="hidden sm:inline">Switch Portal</span>
-                <span className="sm:hidden text-[11px]">Portal</span>
-                <ChevronDown className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-              </button>
-
-              {roleMenuOpen && (
-                <div className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-1.5rem)] bg-white rounded-2xl shadow-2xl border border-slate-200 py-2 z-50 animate-fade-in text-slate-900">
-                  
-                  {roleConfigs.map((r) => {
-                    const Icon = r.icon;
-                    const isCurrent = user?.role === r.role;
-                    return (
-                      <button
-                        key={r.role}
-                        onClick={() => handleQuickSwitchRole(r)}
-                        className={`w-full flex items-center justify-between px-3.5 py-2 text-left text-xs font-bold transition-colors cursor-pointer ${
-                          isCurrent ? 'bg-emerald-50 text-emerald-900 font-extrabold' : 'hover:bg-slate-50 text-slate-700'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <span>{r.label}</span>
-                        </div>
-                        {isCurrent && (
-                          <span className="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-extrabold">Active</span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* Current Portal Active Link */}
-            <Link
-              to={getRoleDashboardLink()}
-              className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-emerald-100 hover:text-white border border-emerald-400/30 text-xs font-bold transition-all hidden md:flex items-center gap-1.5"
-            >
-              <span>My Portal</span>
-              <ChevronRight className="w-3 h-3 text-emerald-300" />
-            </Link>
-
+          <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
             {/* User Meta Card */}
             <div className="flex items-center gap-2.5 sm:gap-3">
               <div className="text-right hidden sm:block">
