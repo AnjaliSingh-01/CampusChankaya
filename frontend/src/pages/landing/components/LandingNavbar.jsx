@@ -1,29 +1,19 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, GraduationCap, Menu, X, ArrowRight } from 'lucide-react';
+import { GraduationCap, Menu, X, ArrowRight } from 'lucide-react';
 
-export const LandingNavbar = ({ onOpenSearch, onOpenDemo }) => {
+export const LandingNavbar = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState('Home');
 
   const navItems = [
-    { label: 'Home', href: '#home', type: 'anchor' },
-    { label: 'Skill Benchmarks', href: '#solutions', type: 'anchor' },
-    { label: 'Placement Pipeline', href: '#why-us', type: 'anchor' },
-    { label: 'Live Analytics', href: '#placement-stats', type: 'anchor' },
-    { label: 'Portals & Viva', href: '#demo-console', type: 'demo' },
+    { label: 'Portals', href: '#portals' },
+    { label: 'How It Works', href: '#how-it-works' },
+    { label: 'Demo Accounts', href: '#demo-personas' },
   ];
 
-  const handleNavClick = (item) => {
-    setActiveTab(item.label);
+  const handleNavClick = (href) => {
     setMobileMenuOpen(false);
-
-    if (item.type === 'demo') {
-      if (onOpenDemo) onOpenDemo();
-      return;
-    }
-
-    const element = document.querySelector(item.href);
+    const element = document.querySelector(href);
     if (element) {
       element.scrollIntoView({ behavior: 'smooth' });
     }
@@ -32,7 +22,7 @@ export const LandingNavbar = ({ onOpenSearch, onOpenDemo }) => {
   return (
     <nav className="landing-navbar">
       <div className="navbar-container">
-        {/* Logo */}
+        {/* Brand */}
         <Link to="/" className="nav-brand">
           <div className="nav-logo-icon">
             <GraduationCap size={22} color="#ffffff" />
@@ -43,33 +33,23 @@ export const LandingNavbar = ({ onOpenSearch, onOpenDemo }) => {
           </div>
         </Link>
 
-        {/* Center Nav Links & Mobile Drawer */}
+        {/* Center Nav Links */}
         <ul className={`nav-links ${mobileMenuOpen ? 'mobile-active' : ''}`}>
           {navItems.map((item) => (
             <li key={item.label}>
               <a
                 href={item.href}
-                className={`nav-link ${activeTab === item.label ? 'active' : ''}`}
+                className="nav-link"
                 onClick={(e) => {
                   e.preventDefault();
-                  handleNavClick(item);
+                  handleNavClick(item.href);
                 }}
               >
                 {item.label}
               </a>
             </li>
           ))}
-          {/* Mobile Drawer Action Buttons */}
           <li className="mobile-drawer-actions">
-            <button 
-              onClick={() => {
-                setMobileMenuOpen(false);
-                if (onOpenDemo) onOpenDemo();
-              }}
-              className="btn-drawer-portals"
-            >
-              <span>Launch Demo Console</span>
-            </button>
             <Link 
               to="/login" 
               className="btn-drawer-signin"
@@ -77,42 +57,31 @@ export const LandingNavbar = ({ onOpenSearch, onOpenDemo }) => {
             >
               Sign In
             </Link>
+            <Link 
+              to="/login?tab=signup" 
+              className="btn-drawer-portals"
+              onClick={() => setMobileMenuOpen(false)}
+              style={{ textAlign: 'center', textDecoration: 'none' }}
+            >
+              Create Account
+            </Link>
           </li>
         </ul>
 
         {/* Right Actions */}
         <div className="nav-actions">
-          {/* Desktop Search Pill */}
-          <div 
-            className="nav-search-input-pill desktop-only-search"
-            onClick={onOpenSearch}
-            title="Search skills, sandboxes (Ctrl + K)"
-          >
-            <Search size={15} color="#94a3b8" />
-            <span className="search-placeholder-text">Search skills, sandboxes...</span>
-          </div>
-
-          {/* Mobile Search Icon Button */}
-          <button
-            type="button"
-            className="mobile-search-btn"
-            onClick={onOpenSearch}
-            title="Search (Ctrl + K)"
-          >
-            <Search size={18} />
-          </button>
-
           <Link to="/login" className="btn-signin-clean">
             Sign In
           </Link>
 
-          <button 
-            onClick={onOpenDemo}
+          <Link 
+            to="/login?tab=signup" 
             className="btn-get-started-pill"
-            style={{ cursor: 'pointer', border: 'none' }}
+            style={{ textDecoration: 'none' }}
           >
-            Launch Portals
-          </button>
+            <span>Create Account</span>
+            <ArrowRight size={14} />
+          </Link>
 
           <button 
             type="button"
@@ -127,5 +96,3 @@ export const LandingNavbar = ({ onOpenSearch, onOpenDemo }) => {
     </nav>
   );
 };
-
-export default LandingNavbar;
