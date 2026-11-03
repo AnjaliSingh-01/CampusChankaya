@@ -11,10 +11,11 @@ import {
   Layers,
   Award,
   Clock,
+  Building2,
   } from 'lucide-react';
 import '../css/enhanced_hero.css';
 
-export const HeroSection = ({ onOpenDemo }) => {
+export const HeroSection = ({ onOpenDemo, onOpenRegisterCollege }) => {
   // Selected skill track and timeframe
   const [selectedTrack, setSelectedTrack] = useState('Java OOP');
   const [timeRange, setTimeRange] = useState('7D');
@@ -198,9 +199,23 @@ export const HeroSection = ({ onOpenDemo }) => {
               <ArrowRight size={17} />
             </Link>
 
-            <Link to="/signup" className="btn-light-secondary">
-              <span>Register Candidate</span>
-            </Link>
+            <button
+              type="button"
+              onClick={onOpenRegisterCollege}
+              className="btn-light-secondary"
+              style={{
+                cursor: 'pointer',
+                background: '#ecfdf5',
+                color: '#065f46',
+                border: '1.5px solid #a7f3d0',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.45rem'
+              }}
+            >
+              <Building2 size={16} />
+              <span>Register College</span>
+            </button>
           </div>
 
           {/* 3 Enterprise Trust Credentials Strip */}

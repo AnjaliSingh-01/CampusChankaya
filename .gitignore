@@ -35,4 +35,7 @@ Thumbs.db
 # H2 Local Database Files
 backend/data/*.db
 backend/data/*.trace.db
+data/
+*.mv.db
+*.trace.db
 *.log

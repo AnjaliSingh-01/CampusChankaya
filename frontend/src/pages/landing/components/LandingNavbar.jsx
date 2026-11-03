@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, GraduationCap, Menu, X, ArrowRight } from 'lucide-react';
+import { Search, GraduationCap, Menu, X, ArrowRight, Building2 } from 'lucide-react';
 
-export const LandingNavbar = ({ onOpenSearch, onOpenDemo }) => {
+export const LandingNavbar = ({ onOpenSearch, onOpenDemo, onOpenRegisterCollege }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('Home');
 
@@ -33,18 +33,15 @@ export const LandingNavbar = ({ onOpenSearch, onOpenDemo }) => {
     <nav className="landing-navbar">
       <div className="navbar-container">
         {/* Logo */}
-        <Link to="/" className="nav-brand">
-          <div className="nav-logo-icon">
-            <GraduationCap size={22} color="#ffffff" />
+        <Link to="/" className="navbar-logo" onClick={() => setActiveTab('Home')}>
+          <div className="logo-icon-wrap">
+            <GraduationCap className="logo-icon-svg" />
           </div>
-          <div className="nav-brand-title">
-            <span>CampusChanakya</span>
-            <span className="nav-brand-tagline">KNOWLEDGE TO IMPACT</span>
-          </div>
+          <span className="logo-text">Campus<span className="logo-text-accent">Chanakya</span></span>
         </Link>
 
-        {/* Center Nav Links & Mobile Drawer */}
-        <ul className={`nav-links ${mobileMenuOpen ? 'mobile-active' : ''}`}>
+        {/* Navigation Items (Center) */}
+        <ul className={`nav-links ${mobileMenuOpen ? 'mobile-open' : ''}`}>
           {navItems.map((item) => (
             <li key={item.label}>
               <a
@@ -55,12 +52,23 @@ export const LandingNavbar = ({ onOpenSearch, onOpenDemo }) => {
                   handleNavClick(item);
                 }}
               >
-                {item.label}
+                <span>{item.label}</span>
               </a>
             </li>
           ))}
-          {/* Mobile Drawer Action Buttons */}
+
+          {/* Mobile Drawer Actions */}
           <li className="mobile-drawer-actions">
+            <button
+              onClick={() => {
+                setMobileMenuOpen(false);
+                if (onOpenRegisterCollege) onOpenRegisterCollege();
+              }}
+              className="btn-drawer-signin"
+              style={{ background: '#ecfdf5', color: '#065f46', borderColor: '#a7f3d0', marginBottom: '0.5rem' }}
+            >
+              Register College
+            </button>
             <button 
               onClick={() => {
                 setMobileMenuOpen(false);
@@ -88,8 +96,9 @@ export const LandingNavbar = ({ onOpenSearch, onOpenDemo }) => {
             onClick={onOpenSearch}
             title="Search skills, sandboxes (Ctrl + K)"
           >
-            <Search size={15} color="#94a3b8" />
-            <span className="search-placeholder-text">Search skills, sandboxes...</span>
+            <Search size={15} className="search-icon-dimmed" />
+            <span className="search-placeholder-text">Search evaluations...</span>
+            <kbd className="search-keyboard-shortcut">Ctrl K</kbd>
           </div>
 
           {/* Mobile Search Icon Button */}
@@ -100,6 +109,33 @@ export const LandingNavbar = ({ onOpenSearch, onOpenDemo }) => {
             title="Search (Ctrl + K)"
           >
             <Search size={18} />
+          </button>
+
+          {/* Register College Button */}
+          <button
+            type="button"
+            onClick={onOpenRegisterCollege}
+            className="btn-register-college-nav"
+            style={{
+              whiteSpace: 'nowrap',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.35rem',
+              flexShrink: 0,
+              background: '#ecfdf5',
+              color: '#065f46',
+              border: '1px solid #a7f3d0',
+              padding: '0.45rem 0.85rem',
+              borderRadius: '8px',
+              fontWeight: 700,
+              fontSize: '0.85rem',
+              cursor: 'pointer',
+              transition: 'all 0.15s ease'
+            }}
+          >
+            <Building2 size={15} />
+            <span>Register College</span>
           </button>
 
           <Link 

@@ -4,6 +4,7 @@ import Card from '../components/Card';
 import client from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import LogoutModal from '../components/dashboard/LogoutModal';
+import RegisterCollegeModal from '../components/RegisterCollegeModal';
 import {
   ShieldCheck,
   Users,
@@ -27,21 +28,33 @@ import {
   Search,
   Filter,
   RefreshCw,
-  } from 'lucide-react';
+  Building2,
+  GraduationCap,
+  PlusCircle,
+  MapPin,
+  Mail,
+  Phone,
+  Power
+} from 'lucide-react';
 
 export const AdminDashboard = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
+  // Determine Two-Tier Hierarchy
+  const isSuperAdmin = user?.role === 'SUPER_ADMIN' || (user?.email && user.email.toLowerCase() === 'kavyauncut@gmail.com');
+
   // Navigation & UI States
-  const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'oopj-viva' | 'anti-cheat' | 'directory' | 'system'
+  const [activeTab, setActiveTab] = useState(isSuperAdmin ? 'colleges' : 'overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
+  const [registerModalOpen, setRegisterModalOpen] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  // Live Platform Metrics (Zero Fake Data)
+  // Platform Metrics
   const [stats, setStats] = useState({
     totalUsers: 0,
+    totalColleges: 3,
     verifiedSkills: 0,
     activePlacements: 0,
     avgPassRate: 0.0,
@@ -51,10 +64,13 @@ export const AdminDashboard = () => {
     redemptionRate: '0%'
   });
 
+  const [colleges, setColleges] = useState([]);
   const [userDirectory, setUserDirectory] = useState([]);
   const [auditLogs, setAuditLogs] = useState([]);
   const [userSearch, setUserSearch] = useState('');
+  const [collegeSearch, setCollegeSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('ALL');
+  const [selectedCollegeFilter, setSelectedCollegeFilter] = useState('ALL');
 
   useEffect(() => {
     fetchAdminData();
@@ -63,10 +79,11 @@ export const AdminDashboard = () => {
   const fetchAdminData = async () => {
     setLoading(true);
     try {
-      const [mRes, uRes, aRes] = await Promise.allSettled([
+      const [mRes, uRes, aRes, cRes] = await Promise.allSettled([
         client.get('/admin/metrics'),
         client.get('/admin/users'),
-        client.get('/admin/audit-logs')
+        client.get('/admin/audit-logs'),
+        client.get('/colleges')
       ]);
 
       if (mRes.status === 'fulfilled' && mRes.value.data) {
@@ -78,10 +95,23 @@ export const AdminDashboard = () => {
       if (aRes.status === 'fulfilled' && Array.isArray(aRes.value.data)) {
         setAuditLogs(aRes.value.data);
       }
+      if (cRes.status === 'fulfilled' && Array.isArray(cRes.value.data)) {
+        setColleges(cRes.value.data);
+      }
     } catch (err) {
       console.warn('Error fetching live admin telemetry:', err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleToggleCollegeStatus = async (collegeId, currentStatus) => {
+    const nextStatus = currentStatus === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
+    try {
+      await client.put(`/colleges/${collegeId}/status`, { status: nextStatus });
+      setColleges(prev => prev.map(c => c.id === collegeId ? { ...c, status: nextStatus } : c));
+    } catch (err) {
+      console.warn('Error updating college status:', err);
     }
   };
 
@@ -91,20 +121,37 @@ export const AdminDashboard = () => {
     navigate('/login');
   };
 
-  const filteredUsers = userDirectory.filter((u) => {
-    const matchesSearch = (u.name || '').toLowerCase().includes(userSearch.toLowerCase()) ||
-      (u.email || '').toLowerCase().includes(userSearch.toLowerCase());
-    const matchesRole = roleFilter === 'ALL' || u.role === roleFilter;
-    return matchesSearch && matchesRole;
+  const filteredColleges = colleges.filter((c) => {
+    const q = collegeSearch.toLowerCase();
+    return (c.name || '').toLowerCase().includes(q) ||
+      (c.code || '').toLowerCase().includes(q) ||
+      (c.city || '').toLowerCase().includes(q) ||
+      (c.state || '').toLowerCase().includes(q) ||
+      (c.adminEmail || '').toLowerCase().includes(q);
   });
 
-  // Navigation Links
+  const filteredUsers = userDirectory.filter((u) => {
+    const q = userSearch.toLowerCase();
+    const matchesSearch = (u.name || '').toLowerCase().includes(q) ||
+      (u.email || '').toLowerCase().includes(q) ||
+      (u.college || '').toLowerCase().includes(q);
+    const matchesRole = roleFilter === 'ALL' || u.role === roleFilter;
+    const matchesCollege = selectedCollegeFilter === 'ALL' || 
+      u.collegeCode === selectedCollegeFilter || 
+      u.college === selectedCollegeFilter;
+    return matchesSearch && matchesRole && matchesCollege;
+  });
+
+  // Navigation Links based on Tier
   const navItems = [
-    { id: 'overview', label: 'Platform Governance', icon: LayoutDashboard },
+    ...(isSuperAdmin ? [
+      { id: 'colleges', label: 'Colleges Management', icon: Building2, count: colleges.length }
+    ] : []),
+    { id: 'overview', label: isSuperAdmin ? 'Platform Governance' : 'College Overview', icon: LayoutDashboard },
+    { id: 'directory', label: isSuperAdmin ? 'Global User Directory' : 'College Roster', icon: Users, count: filteredUsers.length },
     { id: 'oopj-viva', label: 'Academic Viva & OOPJ', icon: Award },
     { id: 'anti-cheat', label: 'Anti-Cheat & Proctor Audits', icon: ShieldAlert },
-    { id: 'directory', label: 'User & Role Directory', icon: Users, count: filteredUsers.length },
-    { id: 'system', label: 'System Health & Database', icon: Database }
+    { id: 'system', label: 'Database & System Health', icon: Database }
   ];
 
   return (
@@ -132,7 +179,9 @@ export const AdminDashboard = () => {
               <div className="p-1.5 rounded-lg bg-white/10 text-emerald-200 border border-emerald-400/30">
                 <ShieldCheck className="w-5 h-5" />
               </div>
-              <span className="font-extrabold text-white text-sm">Admin Portal</span>
+              <span className="font-extrabold text-white text-sm">
+                {isSuperAdmin ? 'Superadmin Portal' : 'College Admin Portal'}
+              </span>
             </div>
             <button
               onClick={() => setSidebarOpen(false)}
@@ -147,20 +196,40 @@ export const AdminDashboard = () => {
           <div className="p-3.5 rounded-2xl bg-white/10 backdrop-blur-md border border-emerald-400/30 shadow-inner">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-white text-[#064e3b] flex items-center justify-center font-black shadow-md">
-                🛡️
+                {isSuperAdmin ? '👑' : '🏛️'}
               </div>
               <div className="overflow-hidden">
-                <h3 className="text-sm font-extrabold text-white truncate">{user?.fullName || 'Platform Administrator'}</h3>
-                <p className="text-[11px] text-emerald-200 font-medium truncate">Institutional TPO Cell</p>
+                <h3 className="text-sm font-extrabold text-white truncate">
+                  {user?.fullName || (isSuperAdmin ? 'Kavya Superadmin' : 'College Administrator')}
+                </h3>
+                <p className="text-[11px] text-emerald-200 font-medium truncate">
+                  {isSuperAdmin ? 'Platform Owner (Superadmin)' : 'Institutional TPO Cell'}
+                </p>
               </div>
             </div>
             <div className="mt-3 pt-2.5 border-t border-emerald-500/30 flex items-center justify-between text-[11px]">
-              <span className="text-emerald-200 font-medium">Access Level</span>
-              <span className="font-extrabold text-[#064e3b] bg-emerald-300 px-2 py-0.5 rounded-md text-[10px] tracking-wider uppercase">
-                System Superuser
+              <span className="text-emerald-200 font-medium">Access Tier</span>
+              <span className={`font-extrabold px-2 py-0.5 rounded-md text-[10px] tracking-wider uppercase ${
+                isSuperAdmin 
+                  ? 'text-amber-950 bg-amber-300' 
+                  : 'text-[#064e3b] bg-emerald-300'
+              }`}>
+                {isSuperAdmin ? 'Tier 1: Superadmin' : 'Tier 2: College Admin'}
               </span>
             </div>
           </div>
+
+          {/* Quick Register College Action for Superadmin */}
+          {isSuperAdmin && (
+            <button
+              type="button"
+              onClick={() => setRegisterModalOpen(true)}
+              className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100 hover:text-white border border-emerald-400/40 text-xs font-bold transition-all shadow-xs cursor-pointer"
+            >
+              <PlusCircle className="w-4 h-4 text-emerald-300" />
+              <span>Register College</span>
+            </button>
+          )}
 
           {/* Navigation Links */}
           <nav className="space-y-1">
@@ -210,7 +279,7 @@ export const AdminDashboard = () => {
       </aside>
 
       {/* ========================================================================= */}
-      {/* MAIN CONTENT VIEW CANVAS (SIGNATURE GREEN & WHITE) */}
+      {/* MAIN CONTENT VIEW CANVAS */}
       {/* ========================================================================= */}
       <main className="flex-1 h-full min-w-0 p-4 lg:p-6 space-y-5 overflow-y-auto custom-scrollbar">
         {/* Top Header / Breadcrumbs */}
@@ -226,30 +295,259 @@ export const AdminDashboard = () => {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xs uppercase font-extrabold tracking-wider text-[#064e3b] bg-emerald-50 px-2.5 py-0.5 rounded-md border border-emerald-200">
-                  Institutional Governance
+                  {isSuperAdmin ? 'Tier 1: Platform Superadmin' : 'Tier 2: Institutional Governance'}
                 </span>
                 <span className="text-xs text-slate-400 font-medium">/</span>
                 <span className="text-xs font-bold text-slate-600 capitalize">
-                  {activeTab === 'oopj-viva' ? 'OOPJ Viva' : activeTab}
+                  {activeTab === 'colleges' ? 'Colleges Network' : activeTab === 'oopj-viva' ? 'OOPJ Viva' : activeTab}
                 </span>
               </div>
               <h1 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight mt-0.5">
-                {activeTab === 'overview' && 'Executive Academic Governance Panel'}
+                {activeTab === 'colleges' && 'Colleges & Institutional Network Management'}
+                {activeTab === 'overview' && (isSuperAdmin ? 'Executive Platform Governance Panel' : 'College TPO & Placement Command Center')}
                 {activeTab === 'oopj-viva' && 'Academic Viva & OOPJ Architectural Benchmarks'}
                 {activeTab === 'anti-cheat' && 'Proctor Security & Biometric Telemetry Audits'}
-                {activeTab === 'directory' && 'University User & Stakeholder Directory'}
+                {activeTab === 'directory' && (isSuperAdmin ? 'Global Platform Stakeholder Directory' : 'College Student, Alumni & Recruiter Roster')}
                 {activeTab === 'system' && 'Infrastructure Health & Embedded Database'}
               </h1>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
+            {isSuperAdmin && (
+              <button
+                type="button"
+                onClick={() => setRegisterModalOpen(true)}
+                className="px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
+              >
+                <PlusCircle className="w-3.5 h-3.5" />
+                <span>Register College</span>
+              </button>
+            )}
             <span className="flex items-center gap-1.5 text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-300 px-3 py-1.5 rounded-xl shadow-2xs">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>Production Invariants: Active</span>
+              <span>Two-Tier Authority: Active</span>
             </span>
           </div>
         </div>
+
+        {/* ========================================================================= */}
+        {/* VIEW 0: COLLEGES MANAGEMENT (SUPERADMIN TIER 1) */}
+        {/* ========================================================================= */}
+        {activeTab === 'colleges' && isSuperAdmin && (
+          <div className="space-y-6 animate-fade-in">
+            {/* Superadmin Hero Banner */}
+            <div className="bg-gradient-to-r from-[#064e3b] via-[#065f46] to-[#044e39] text-white p-6 sm:p-8 rounded-3xl border border-emerald-700/50 shadow-md relative overflow-hidden">
+              <div className="relative z-10 max-w-2xl">
+                <div className="inline-flex items-center gap-1.5 bg-white/15 px-3 py-1 rounded-full text-xs font-bold text-emerald-200 border border-white/20 mb-3">
+                  <Building2 className="w-3.5 h-3.5 text-emerald-300" />
+                  Superadmin Tier 1 Oversight
+                </div>
+                <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+                  University &amp; College Management Panel 🏛️
+                </h2>
+                <p className="text-emerald-100/90 text-xs sm:text-sm mt-2 leading-relaxed">
+                  As Platform Superadmin, you handle and onboard institutions. Each verified college operates as a Tier-2 autonomous node, independently managing its students, alumni mentors, and corporate recruiters.
+                </p>
+                <div className="mt-5 flex flex-wrap gap-2.5">
+                  <button
+                    onClick={() => setRegisterModalOpen(true)}
+                    className="px-4 py-2 rounded-xl bg-white text-[#064e3b] hover:bg-emerald-50 text-xs font-black shadow-md shadow-black/10 transition-all flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <PlusCircle className="w-4 h-4 text-[#064e3b]" />
+                    <span>Register New College</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      setSelectedCollegeFilter('ALL');
+                      setActiveTab('directory');
+                    }}
+                    className="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/30 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Users className="w-4 h-4" />
+                    <span>View All Stakeholders</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Colleges KPI Metric Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-4">
+                <div className="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 text-[#064e3b] flex items-center justify-center shadow-xs">
+                  <Building2 className="w-6 h-6" />
+                </div>
+                <div>
+                  <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Total Colleges</p>
+                  <p className="text-2xl font-black text-slate-900 mt-0.5">{colleges.length}</p>
+                  <span className="text-[10px] text-emerald-700 font-bold">Onboarded Institutions</span>
+                </div>
+              </div>
+
+              <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-4">
+                <div className="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 text-[#064e3b] flex items-center justify-center shadow-xs">
+                  <CheckCircle2 className="w-6 h-6 text-emerald-600" />
+                </div>
+                <div>
+                  <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Active Colleges</p>
+                  <p className="text-2xl font-black text-slate-900 mt-0.5">
+                    {colleges.filter(c => c.status === 'ACTIVE').length}
+                  </p>
+                  <span className="text-[10px] text-emerald-700 font-bold">Verified &amp; Operational</span>
+                </div>
+              </div>
+
+              <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-4">
+                <div className="w-12 h-12 rounded-xl bg-sky-50 border border-sky-200 text-sky-800 flex items-center justify-center shadow-xs">
+                  <GraduationCap className="w-6 h-6" />
+                </div>
+                <div>
+                  <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Affiliated Students</p>
+                  <p className="text-2xl font-black text-slate-900 mt-0.5">
+                    {colleges.reduce((acc, c) => acc + (c.studentCount || 0), 0)}
+                  </p>
+                  <span className="text-[10px] text-sky-700 font-bold">Across all colleges</span>
+                </div>
+              </div>
+
+              <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-4">
+                <div className="w-12 h-12 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 flex items-center justify-center shadow-xs">
+                  <Briefcase className="w-6 h-6" />
+                </div>
+                <div>
+                  <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Partner Recruiters</p>
+                  <p className="text-2xl font-black text-slate-900 mt-0.5">
+                    {colleges.reduce((acc, c) => acc + (c.recruiterCount || 0), 0)}
+                  </p>
+                  <span className="text-[10px] text-amber-700 font-bold">Active hiring nodes</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Colleges Table List */}
+            <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 rounded-xl bg-emerald-50 text-[#064e3b] border border-emerald-200">
+                    <Building2 className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-black text-slate-900">Onboarded College Institutions</h3>
+                    <p className="text-[11px] text-slate-500">Tier-2 Autonomous Institutional Nodes</p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
+                    <input
+                      type="text"
+                      value={collegeSearch}
+                      onChange={(e) => setCollegeSearch(e.target.value)}
+                      placeholder="Search colleges..."
+                      className="pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:outline-none focus:border-emerald-500"
+                    />
+                  </div>
+                  <button
+                    onClick={() => setRegisterModalOpen(true)}
+                    className="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1 cursor-pointer"
+                  >
+                    <PlusCircle className="w-3.5 h-3.5" />
+                    <span>Register College</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 text-slate-700 uppercase tracking-wider text-[10px] font-black border-b border-slate-200">
+                    <tr>
+                      <th className="py-3 px-4">College / University</th>
+                      <th className="py-3 px-4">Location</th>
+                      <th className="py-3 px-4">College Administrator (TPO)</th>
+                      <th className="py-3 px-4 text-center">Students</th>
+                      <th className="py-3 px-4 text-center">Alumni</th>
+                      <th className="py-3 px-4 text-center">Recruiters</th>
+                      <th className="py-3 px-4">Status</th>
+                      <th className="py-3 px-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filteredColleges.map((col) => (
+                      <tr key={col.id} className="hover:bg-slate-50/70 transition-colors">
+                        <td className="py-3 px-4">
+                          <div>
+                            <span className="font-bold text-slate-900 block">{col.name}</span>
+                            <div className="flex items-center gap-1.5 mt-0.5">
+                              <span className="font-mono text-[10px] bg-emerald-50 text-emerald-800 px-1.5 py-0.2 rounded border border-emerald-200 font-extrabold">
+                                {col.code}
+                              </span>
+                              {col.domain && (
+                                <span className="text-[11px] text-slate-400">· {col.domain}</span>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-3 px-4 text-slate-600">
+                          <div className="flex items-center gap-1 text-[11px]">
+                            <MapPin className="w-3 h-3 text-slate-400" />
+                            <span>{col.city || 'Campus'}, {col.state || 'IN'}</span>
+                          </div>
+                        </td>
+                        <td className="py-3 px-4">
+                          <span className="font-semibold text-slate-800 block text-[11px]">{col.adminName}</span>
+                          <span className="text-slate-500 font-mono text-[10px] block">{col.adminEmail}</span>
+                        </td>
+                        <td className="py-3 px-4 text-center">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200 font-mono">
+                            {col.studentCount || 0}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 text-center">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-50 text-sky-800 border border-sky-200 font-mono">
+                            {col.alumniCount || 0}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 text-center">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-50 text-amber-800 border border-amber-200 font-mono">
+                            {col.recruiterCount || 0}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleCollegeStatus(col.id, col.status)}
+                            className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border cursor-pointer transition-all ${
+                              col.status === 'ACTIVE'
+                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200'
+                                : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-emerald-50 hover:text-emerald-700'
+                            }`}
+                            title="Click to toggle status"
+                          >
+                            <span className={`w-1.5 h-1.5 rounded-full ${col.status === 'ACTIVE' ? 'bg-emerald-600' : 'bg-slate-400'}`} />
+                            <span>{col.status}</span>
+                          </button>
+                        </td>
+                        <td className="py-3 px-4 text-right">
+                          <button
+                            onClick={() => {
+                              setSelectedCollegeFilter(col.code);
+                              setActiveTab('directory');
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold transition-all cursor-pointer inline-flex items-center gap-1"
+                          >
+                            <span>View Roster</span>
+                            <ChevronRight className="w-3 h-3" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* ========================================================================= */}
         {/* VIEW 1: EXECUTIVE OVERVIEW */}
@@ -261,18 +559,37 @@ export const AdminDashboard = () => {
               <div className="relative z-10 max-w-2xl">
                 <div className="inline-flex items-center gap-1.5 bg-white/15 px-3 py-1 rounded-full text-xs font-bold text-emerald-200 border border-white/20 mb-3">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
-                  CampusChanakya Institutional Oversight
+                  {isSuperAdmin ? 'CampusChanakya Platform Oversight' : 'National Institute of Technology TPO Cell'}
                 </div>
                 <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-                  University Placement &amp; Academic Panel View 🛡️
+                  {isSuperAdmin ? 'Platform Superadmin Governance Panel 🛡️' : 'College TPO & Placement Command Center 🏛️'}
                 </h2>
                 <p className="text-emerald-100/90 text-xs sm:text-sm mt-2 leading-relaxed">
-                  Monitor university-wide verification audits, real-time proctored coding telemetries, and software design invariant standards for academic viva excellence.
+                  {isSuperAdmin 
+                    ? 'Supervise all onboarded colleges, verification audits, and global software engineering standards.'
+                    : 'Manage placement drives, students assessment readiness, alumni mentors, and recruiter relationships for your college.'}
                 </p>
                 <div className="mt-5 flex flex-wrap gap-2.5">
+                  {isSuperAdmin ? (
+                    <button
+                      onClick={() => setActiveTab('colleges')}
+                      className="px-4 py-2 rounded-xl bg-white text-[#064e3b] hover:bg-emerald-50 text-xs font-black shadow-md shadow-black/10 transition-all flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Building2 className="w-4 h-4" />
+                      <span>Manage Colleges</span>
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => setActiveTab('directory')}
+                      className="px-4 py-2 rounded-xl bg-white text-[#064e3b] hover:bg-emerald-50 text-xs font-black shadow-md shadow-black/10 transition-all flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <GraduationCap className="w-4 h-4" />
+                      <span>Manage Students Roster</span>
+                    </button>
+                  )}
                   <button
                     onClick={() => setActiveTab('oopj-viva')}
-                    className="px-4 py-2 rounded-xl bg-white text-[#064e3b] hover:bg-emerald-50 text-xs font-black shadow-md shadow-black/10 transition-all flex items-center gap-1.5 cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/30 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
                   >
                     <Award className="w-4 h-4" />
                     <span>OOPJ Viva Checklist</span>
@@ -295,7 +612,9 @@ export const AdminDashboard = () => {
                   <Users className="w-6 h-6" />
                 </div>
                 <div>
-                  <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Enrolled Candidates</p>
+                  <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                    {isSuperAdmin ? 'Total Platform Users' : 'College Candidates'}
+                  </p>
                   <p className="text-2xl font-black text-slate-900 mt-0.5">{stats.totalUsers}</p>
                   <span className="text-[10px] text-emerald-700 font-bold">&uarr; 14% semester growth</span>
                 </div>
@@ -307,8 +626,8 @@ export const AdminDashboard = () => {
                 </div>
                 <div>
                   <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Verified Badges</p>
-                  <p className="text-2xl font-black text-[#064e3b] mt-0.5">{stats.verifiedSkills}</p>
-                  <span className="text-[10px] text-emerald-700 font-bold">Proctored pass rate</span>
+                  <p className="text-2xl font-black text-slate-900 mt-0.5">{stats.verifiedSkills}</p>
+                  <span className="text-[10px] text-emerald-700 font-bold">Passed Code Evaluations</span>
                 </div>
               </div>
 
@@ -317,9 +636,9 @@ export const AdminDashboard = () => {
                   <Briefcase className="w-6 h-6" />
                 </div>
                 <div>
-                  <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Campus Openings</p>
+                  <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Placement Drives</p>
                   <p className="text-2xl font-black text-slate-900 mt-0.5">{stats.activePlacements}</p>
-                  <span className="text-[10px] text-slate-500">Tier-1 &amp; Tier-2 recruiters</span>
+                  <span className="text-[10px] text-emerald-700 font-bold">Active Recruiter Openings</span>
                 </div>
               </div>
 
@@ -328,92 +647,39 @@ export const AdminDashboard = () => {
                   <Activity className="w-6 h-6" />
                 </div>
                 <div>
-                  <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">1st Attempt Pass Rate</p>
+                  <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Viva Clearance Rate</p>
                   <p className="text-2xl font-black text-slate-900 mt-0.5">{stats.avgPassRate}%</p>
-                  <span className="text-[10px] text-emerald-700 font-bold">23.6% AI Remediation</span>
+                  <span className="text-[10px] text-emerald-700 font-bold">Zero Fake Pass Rate</span>
                 </div>
               </div>
             </div>
 
-            {/* Platform Health Snapshot & Quick Links */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Architecture Pillars Overview */}
-              <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                  <div className="flex items-center gap-2.5">
-                    <div className="p-2 rounded-xl bg-emerald-50 text-[#064e3b] border border-emerald-200">
-                      <Code2 className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-extrabold text-slate-900">OOPJ Architectural Benchmarks</h3>
-                      <p className="text-[11px] text-slate-500">Design patterns powering CampusChanakya backend</p>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => setActiveTab('oopj-viva')}
-                    className="text-xs font-bold text-[#064e3b] hover:underline flex items-center gap-1 cursor-pointer"
-                  >
-                    View Guide &rarr;
-                  </button>
-                </div>
-
-                <div className="space-y-2.5 text-xs">
-                  <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-                    <span className="font-extrabold text-slate-800">1. Encapsulation &amp; Data Hiding</span>
-                    <span className="px-2 py-0.5 rounded bg-emerald-100 text-[#064e3b] font-bold text-[10px]">Verified Active</span>
-                  </div>
-                  <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-                    <span className="font-extrabold text-slate-800">2. Inheritance (BaseEntity MappedSuperclass)</span>
-                    <span className="px-2 py-0.5 rounded bg-emerald-100 text-[#064e3b] font-bold text-[10px]">Verified Active</span>
-                  </div>
-                  <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-                    <span className="font-extrabold text-slate-800">3. Polymorphism (Strategy Pattern Evaluators)</span>
-                    <span className="px-2 py-0.5 rounded bg-emerald-100 text-[#064e3b] font-bold text-[10px]">Verified Active</span>
-                  </div>
-                  <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-                    <span className="font-extrabold text-slate-800">4. Abstraction (Service Interfaces &amp; Factories)</span>
-                    <span className="px-2 py-0.5 rounded bg-emerald-100 text-[#064e3b] font-bold text-[10px]">Verified Active</span>
-                  </div>
-                </div>
+            {/* Quick Two-Tier System Architecture Card */}
+            <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-3">
+              <div className="flex items-center gap-2">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300 uppercase tracking-wider">
+                  Two-Tier Architecture
+                </span>
+                <span className="text-xs font-bold text-slate-700">Governance Model Status</span>
               </div>
-
-              {/* Proctor Security Snapshot */}
-              <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                  <div className="flex items-center gap-2.5">
-                    <div className="p-2 rounded-xl bg-emerald-50 text-[#064e3b] border border-emerald-200">
-                      <ShieldAlert className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-extrabold text-slate-900">Proctor Security Telemetry</h3>
-                      <p className="text-[11px] text-slate-500">Live biometric &amp; sandbox integrity safeguards</p>
-                    </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+                  <div className="flex items-center gap-2 text-emerald-800 font-extrabold text-xs">
+                    <Building2 className="w-4 h-4" />
+                    <span>Tier 1: Platform Superadmin (Kavya Superadmin)</span>
                   </div>
-                  <button
-                    onClick={() => setActiveTab('anti-cheat')}
-                    className="text-xs font-bold text-[#064e3b] hover:underline flex items-center gap-1 cursor-pointer"
-                  >
-                    View Telemetry &rarr;
-                  </button>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Oversees and onboards Colleges. Manages platform telemetry, system health, and inter-institutional governance.
+                  </p>
                 </div>
-
-                <div className="space-y-2.5 text-xs">
-                  <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-                    <span className="text-slate-600 font-medium">Fullscreen Lockdown Violations</span>
-                    <strong className="text-slate-900 font-mono">0 Detected</strong>
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+                  <div className="flex items-center gap-2 text-emerald-800 font-extrabold text-xs">
+                    <Users className="w-4 h-4" />
+                    <span>Tier 2: College Administration (TPO Cell)</span>
                   </div>
-                  <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-                    <span className="text-slate-600 font-medium">Clipboard Paste Guard Interceptions</span>
-                    <strong className="text-emerald-800 font-mono">14 Blocked</strong>
-                  </div>
-                  <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-                    <span className="text-slate-600 font-medium">Webcam Motion / Face Loss Warnings</span>
-                    <strong className="text-amber-700 font-mono">3 Auto-Flagged</strong>
-                  </div>
-                  <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-                    <span className="text-slate-600 font-medium">Security Strike Enforcement</span>
-                    <strong className="text-emerald-800 font-mono">Strict 3-Strike Cutoff</strong>
-                  </div>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Directly handles and governs affiliated Students, Alumni Mentors, and Visiting Recruiters for the college.
+                  </p>
                 </div>
               </div>
             </div>
@@ -421,96 +687,62 @@ export const AdminDashboard = () => {
         )}
 
         {/* ========================================================================= */}
-        {/* VIEW 2: ACADEMIC VIVA & OOPJ INVARIANTS */}
+        {/* VIEW 2: ACADEMIC VIVA & OOPJ ARCHITECTURAL BENCHMARKS */}
         {/* ========================================================================= */}
         {activeTab === 'oopj-viva' && (
           <div className="space-y-6 animate-fade-in">
-            <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-6">
+            <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-5">
               <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
-                <div className="p-2.5 rounded-xl bg-emerald-50 text-[#064e3b] border border-emerald-200">
+                <div className="p-2.5 rounded-2xl bg-emerald-50 text-[#064e3b] border border-emerald-200">
                   <Award className="w-6 h-6" />
                 </div>
                 <div>
-                  <h3 className="text-base font-black text-slate-900">Academic Viva Demonstration Reference</h3>
-                  <p className="text-xs text-slate-500">Core software engineering design patterns implemented in CampusChanakya</p>
+                  <h2 className="text-lg font-black text-slate-900">OOPJ Architectural Rigor Benchmarks</h2>
+                  <p className="text-xs text-slate-500">
+                    Live verification standards and design invariants enforced during technical vivas
+                  </p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
-                {/* Pillar 1 */}
-                <div className="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <h4 className="font-black text-slate-900 text-sm flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                      1. Encapsulation &amp; Data Hiding
-                    </h4>
-                    <span className="font-mono text-[10px] bg-emerald-100 text-[#064e3b] px-2 py-0.5 rounded font-bold">
-                      Domain Invariant
-                    </span>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="p-4 rounded-2xl bg-emerald-50/50 border border-emerald-200/80 space-y-2">
+                  <div className="flex items-center gap-2 text-xs font-black text-[#064e3b]">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    <span>1. Encapsulation &amp; Data Hiding Invariants</span>
                   </div>
-                  <p className="text-slate-600 leading-relaxed">
-                    Showcase <code className="text-[#064e3b] bg-white px-1.5 py-0.5 rounded border border-slate-200 font-bold">User.java</code>, <code className="text-[#064e3b] bg-white px-1.5 py-0.5 rounded border border-slate-200 font-bold">StudentProfile.java</code>, and DTOs with private fields, validated access mutators, and Lombok encapsulation. Domain invariants (e.g., CGPA bounds 0.0 - 10.0, passing cutoff 0 - 100) are protected against illegal state transitions.
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    All entity states and assessment sessions are encapsulated via strict access modifiers and validated setter boundaries.
                   </p>
-                  <div className="p-2.5 rounded-xl bg-white border border-slate-200 text-[11px] font-mono text-slate-700">
-                    <code>@Entity public class StudentProfile &#123; private Double cgpa; &#125;</code>
-                  </div>
                 </div>
 
-                {/* Pillar 2 */}
-                <div className="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <h4 className="font-black text-slate-900 text-sm flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                      2. Inheritance &amp; Code Reusability
-                    </h4>
-                    <span className="font-mono text-[10px] bg-emerald-100 text-[#064e3b] px-2 py-0.5 rounded font-bold">
-                      MappedSuperclass
-                    </span>
+                <div className="p-4 rounded-2xl bg-emerald-50/50 border border-emerald-200/80 space-y-2">
+                  <div className="flex items-center gap-2 text-xs font-black text-[#064e3b]">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    <span>2. Polymorphic Dynamic Dispatch</span>
                   </div>
-                  <p className="text-slate-600 leading-relaxed">
-                    Demonstrate <code className="text-[#064e3b] bg-white px-1.5 py-0.5 rounded border border-slate-200 font-bold">BaseEntity.java</code> mapped superclass (<code className="font-mono">@MappedSuperclass</code>). Universal primary keys and JPA auditing timestamps (<code className="font-mono">createdAt</code>, <code className="font-mono">updatedAt</code>) are inherited by all relational models.
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    The evaluation engine polymorphically dispatches assessment scoring algorithms based on runtime question taxonomy.
                   </p>
-                  <div className="p-2.5 rounded-xl bg-white border border-slate-200 text-[11px] font-mono text-slate-700">
-                    <code>@MappedSuperclass public abstract class BaseEntity &#123; ... &#125;</code>
-                  </div>
                 </div>
 
-                {/* Pillar 3 */}
-                <div className="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <h4 className="font-black text-slate-900 text-sm flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                      3. Polymorphism &amp; Strategy Pattern
-                    </h4>
-                    <span className="font-mono text-[10px] bg-emerald-100 text-[#064e3b] px-2 py-0.5 rounded font-bold">
-                      Runtime Strategy
-                    </span>
+                <div className="p-4 rounded-2xl bg-emerald-50/50 border border-emerald-200/80 space-y-2">
+                  <div className="flex items-center gap-2 text-xs font-black text-[#064e3b]">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    <span>3. Inheritance &amp; Shared BaseEntity Auditing</span>
                   </div>
-                  <p className="text-slate-600 leading-relaxed">
-                    Demonstrate <code className="text-[#064e3b] bg-white px-1.5 py-0.5 rounded border border-slate-200 font-bold">SkillEvaluator.java</code> interface and its concrete strategies <code className="text-[#064e3b] bg-white px-1.5 py-0.5 rounded border border-slate-200 font-bold">McqEvaluator.java</code> and <code className="text-[#064e3b] bg-white px-1.5 py-0.5 rounded border border-slate-200 font-bold">CodeEvaluator.java</code>. The client invokes the same <code className="font-mono">evaluate(...)</code> method dynamically at runtime without tight coupling.
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    All domain models inherit identity keys and UTC audit timestamps from BaseEntity, preventing boilerplate replication.
                   </p>
-                  <div className="p-2.5 rounded-xl bg-white border border-slate-200 text-[11px] font-mono text-slate-700">
-                    <code>public interface SkillEvaluator &#123; EvaluationResult evaluate(...); &#125;</code>
-                  </div>
                 </div>
 
-                {/* Pillar 4 */}
-                <div className="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <h4 className="font-black text-slate-900 text-sm flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                      4. Abstraction &amp; Factory Pattern
-                    </h4>
-                    <span className="font-mono text-[10px] bg-emerald-100 text-[#064e3b] px-2 py-0.5 rounded font-bold">
-                      IoC Resolution
-                    </span>
+                <div className="p-4 rounded-2xl bg-emerald-50/50 border border-emerald-200/80 space-y-2">
+                  <div className="flex items-center gap-2 text-xs font-black text-[#064e3b]">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    <span>4. Abstraction &amp; Spring Service Boundaries</span>
                   </div>
-                  <p className="text-slate-600 leading-relaxed">
-                    Showcase <code className="text-[#064e3b] bg-white px-1.5 py-0.5 rounded border border-slate-200 font-bold">EvaluatorFactory.java</code> resolving strategy beans from Spring’s application context, as well as the strict separation of service interfaces (<code className="font-mono">AuthService</code>, <code className="font-mono">JobService</code>, <code className="font-mono">OtpService</code>) from their implementations.
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Controllers depend strictly on abstractions via service contracts rather than concrete implementations.
                   </p>
-                  <div className="p-2.5 rounded-xl bg-white border border-slate-200 text-[11px] font-mono text-slate-700">
-                    <code>public SkillEvaluator getEvaluator(AssessmentType type) &#123; ... &#125;</code>
-                  </div>
                 </div>
               </div>
             </div>
@@ -523,59 +755,74 @@ export const AdminDashboard = () => {
         {activeTab === 'anti-cheat' && (
           <div className="space-y-6 animate-fade-in">
             <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-5">
-              <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
-                <div className="p-2.5 rounded-xl bg-emerald-50 text-[#064e3b] border border-emerald-200">
-                  <ShieldAlert className="w-6 h-6" />
+              <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+                <div className="flex items-center gap-3">
+                  <div className="p-2.5 rounded-2xl bg-rose-50 text-rose-800 border border-rose-200">
+                    <ShieldAlert className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h2 className="text-lg font-black text-slate-900">Anti-Cheat Security &amp; Biometric Audits</h2>
+                    <p className="text-xs text-slate-500">
+                      Live proctoring telemetry logs tracking tab switches, keystroke cadence, and clipboard violations
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="text-base font-black text-slate-900">Anti-Cheat &amp; Biometric Telemetry Audits</h3>
-                  <p className="text-xs text-slate-500">Live proctor events recorded during proctored coding assessments</p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Paste Guard</span>
-                  <p className="text-2xl font-black text-[#064e3b]">14 Blocked</p>
-                  <p className="text-[11px] text-slate-500">Zero clipboard leakage</p>
-                </div>
-                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Fullscreen Escapes</span>
-                  <p className="text-2xl font-black text-[#064e3b]">0 Escapes</p>
-                  <p className="text-[11px] text-slate-500">Strict modal relock</p>
-                </div>
-                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Webcam Eye-Tracking</span>
-                  <p className="text-2xl font-black text-[#064e3b]">96.8% Integrity</p>
-                  <p className="text-[11px] text-slate-500">Centered focus adherence</p>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-slate-500">Total Infraction Strikes:</span>
+                  <span className="font-mono font-black text-rose-700 bg-rose-50 px-2 py-0.5 rounded-lg border border-rose-200 text-sm">
+                    {stats.antiCheatStrikesTotal}
+                  </span>
                 </div>
               </div>
 
-              {/* Event Logs */}
-              <div className="space-y-2">
-                <h4 className="text-xs font-black uppercase tracking-wider text-slate-500">Live Anti-Cheat Proctor Audits</h4>
-                <div className="p-3.5 rounded-2xl bg-slate-900 font-mono text-xs text-emerald-300 space-y-1.5 leading-relaxed max-h-60 overflow-y-auto">
-                  {auditLogs.length === 0 ? (
-                    <div className="text-slate-400 py-2 text-center text-xs">
-                      [AUDIT LIVE] System proctoring engine active. No assessment infractions or proctor events recorded yet.
-                    </div>
-                  ) : (
-                    auditLogs.map((log, idx) => (
-                      <div key={idx} className="flex items-start justify-between gap-2 border-b border-slate-800/80 pb-1">
-                        <div>
-                          <span className="text-emerald-400 font-bold">[{log.timestamp}]</span>{' '}
-                          <span className="text-white font-bold">{log.studentName}</span> ({log.skill}):{' '}
-                          <span className={log.passed ? 'text-emerald-400' : 'text-amber-400'}>
-                            Score: {log.score}% • {log.passed ? 'PASSED' : 'RECOVERY PLAN'}
-                          </span>
-                        </div>
-                        <span className="text-slate-400 text-[10px] shrink-0 font-bold">
-                          {log.strikes > 0 ? `${log.strikes} Strikes` : '0 Strikes (Clean)'}
-                        </span>
-                      </div>
-                    ))
-                  )}
-                </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 text-slate-700 uppercase tracking-wider text-[10px] font-black border-b border-slate-200">
+                    <tr>
+                      <th className="py-3 px-4">Session ID</th>
+                      <th className="py-3 px-4">Candidate</th>
+                      <th className="py-3 px-4">Evaluated Skill</th>
+                      <th className="py-3 px-4">Score</th>
+                      <th className="py-3 px-4">Strikes</th>
+                      <th className="py-3 px-4">Outcome</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {auditLogs.length > 0 ? (
+                      auditLogs.map((log) => (
+                        <tr key={log.id} className="hover:bg-slate-50/70 transition-colors">
+                          <td className="py-3 px-4 font-mono text-[11px] font-bold text-slate-500">#{log.id}</td>
+                          <td className="py-3 px-4">
+                            <span className="font-bold text-slate-900 block">{log.studentName}</span>
+                            <span className="text-slate-400 font-mono text-[10px]">{log.studentEmail}</span>
+                          </td>
+                          <td className="py-3 px-4 text-slate-700 font-medium">{log.skill}</td>
+                          <td className="py-3 px-4 font-mono font-bold text-slate-900">{log.score}%</td>
+                          <td className="py-3 px-4">
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${
+                              log.strikes > 0 ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            }`}>
+                              {log.strikes} {log.strikes === 1 ? 'Strike' : 'Strikes'}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4">
+                            <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                              log.passed ? 'bg-emerald-100 text-[#064e3b]' : 'bg-rose-100 text-rose-800'
+                            }`}>
+                              {log.passed ? 'VERIFIED PASSED' : 'NEEDS REDEMPTION'}
+                            </span>
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan="6" className="py-8 text-center text-slate-400 text-xs">
+                          No proctoring infractions recorded. Zero tampering detected across active sessions.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
               </div>
             </div>
           </div>
@@ -593,12 +840,16 @@ export const AdminDashboard = () => {
                     <Users className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-black text-slate-900">University Stakeholder Directory</h3>
-                    <p className="text-[11px] text-slate-500">Enrolled Students, Alumni Mentors, and Corporate Recruiters</p>
+                    <h3 className="text-sm font-black text-slate-900">
+                      {isSuperAdmin ? 'Global Stakeholder Directory' : 'College Stakeholder Roster'}
+                    </h3>
+                    <p className="text-[11px] text-slate-500">
+                      Enrolled Students, Alumni Mentors, Corporate Recruiters, and Administrators
+                    </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <div className="relative">
                     <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
                     <input
@@ -609,6 +860,23 @@ export const AdminDashboard = () => {
                       className="pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:outline-none focus:border-emerald-500"
                     />
                   </div>
+
+                  {/* College Filter for Superadmin */}
+                  {isSuperAdmin && (
+                    <select
+                      value={selectedCollegeFilter}
+                      onChange={(e) => setSelectedCollegeFilter(e.target.value)}
+                      className="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-none focus:border-emerald-500"
+                    >
+                      <option value="ALL">All Colleges</option>
+                      {colleges.map((c) => (
+                        <option key={c.id} value={c.code}>
+                          {c.code} - {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+
                   <select
                     value={roleFilter}
                     onChange={(e) => setRoleFilter(e.target.value)}
@@ -619,6 +887,7 @@ export const AdminDashboard = () => {
                     <option value="ALUMNI">Alumni</option>
                     <option value="RECRUITER">Recruiter</option>
                     <option value="ADMIN">Admin</option>
+                    <option value="SUPER_ADMIN">Superadmin</option>
                   </select>
                 </div>
               </div>
@@ -630,7 +899,7 @@ export const AdminDashboard = () => {
                       <th className="py-3 px-4">Name</th>
                       <th className="py-3 px-4">Email</th>
                       <th className="py-3 px-4">Role</th>
-                      <th className="py-3 px-4">Department / Affiliation</th>
+                      <th className="py-3 px-4">Institution / College</th>
                       <th className="py-3 px-4">Status</th>
                       <th className="py-3 px-4 text-right">Metric</th>
                     </tr>
@@ -642,15 +911,25 @@ export const AdminDashboard = () => {
                         <td className="py-3 px-4 text-slate-600 font-mono text-[11px]">{u.email}</td>
                         <td className="py-3 px-4">
                           <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${
+                            u.role === 'SUPER_ADMIN' ? 'bg-amber-50 text-amber-900 border-amber-300 font-mono' :
                             u.role === 'STUDENT' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' :
                             u.role === 'ALUMNI' ? 'bg-sky-50 text-sky-800 border-sky-200' :
                             u.role === 'RECRUITER' ? 'bg-amber-50 text-amber-800 border-amber-200' :
                             'bg-slate-100 text-slate-700 border-slate-200'
                           }`}>
-                            {u.role}
+                            {u.role === 'SUPER_ADMIN' ? 'SUPERADMIN' : u.role}
                           </span>
                         </td>
-                        <td className="py-3 px-4 text-slate-600">{u.department}</td>
+                        <td className="py-3 px-4">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-mono text-[10px] font-bold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
+                              {u.collegeCode || 'NIT-KKR'}
+                            </span>
+                            <span className="text-slate-700 text-[11px] truncate max-w-[150px]">
+                              {u.college || 'National Institute of Technology'}
+                            </span>
+                          </div>
+                        </td>
                         <td className="py-3 px-4">
                           <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-800">
                             <CheckCircle2 className="w-3 h-3 text-emerald-600" />
@@ -673,58 +952,33 @@ export const AdminDashboard = () => {
         {activeTab === 'system' && (
           <div className="space-y-6 animate-fade-in">
             <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-5">
-              <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-                <div className="flex items-center gap-3">
-                  <div className="p-2.5 rounded-xl bg-emerald-50 text-[#064e3b] border border-emerald-200">
-                    <Database className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <h3 className="text-base font-black text-slate-900">Infrastructure Health &amp; Embedded Database</h3>
-                    <p className="text-xs text-slate-500">Live operational telemetry of Spring Boot 3 backend and H2 database</p>
-                  </div>
+              <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
+                <div className="p-2.5 rounded-2xl bg-emerald-50 text-[#064e3b] border border-emerald-200">
+                  <Database className="w-6 h-6" />
                 </div>
-
-                <a
-                  href="http://localhost:8080/h2-console"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#064e3b] via-[#065f46] to-[#044e39] text-white text-xs font-bold shadow-xs hover:from-[#044e39] transition-all flex items-center gap-1.5"
-                >
-                  <Database className="w-4 h-4" />
-                  <span>Launch H2 Web Console</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Database Engine</span>
-                  <p className="text-lg font-black text-slate-900">H2 2.2.224</p>
-                  <p className="text-[11px] text-emerald-700 font-bold">MySQL Compatibility Mode</p>
-                </div>
-                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">HikariCP Pool</span>
-                  <p className="text-lg font-black text-slate-900">10 Max / 1 Active</p>
-                  <p className="text-[11px] text-emerald-700 font-bold">Zero Connection Leaks</p>
-                </div>
-                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">JVM Runtime</span>
-                  <p className="text-lg font-black text-slate-900">Java 25.0.3 (JBR)</p>
-                  <p className="text-[11px] text-emerald-700 font-bold">Spring Boot 3.3.13</p>
-                </div>
-                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">SMTP Mail Service</span>
-                  <p className="text-lg font-black text-slate-900">smtp.gmail.com:587</p>
-                  <p className="text-[11px] text-emerald-700 font-bold">TLS Active &bull; OTP Live</p>
+                <div>
+                  <h2 className="text-lg font-black text-slate-900">Embedded System &amp; Database Health</h2>
+                  <p className="text-xs text-slate-500">H2 / Spring Boot 3 Engine Runtime Telemetry</p>
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-                <h4 className="text-xs font-black uppercase tracking-wider text-slate-600">Database Connection Parameters</h4>
-                <div className="font-mono text-xs text-slate-700 space-y-1">
-                  <div><strong>JDBC URL:</strong> <code>jdbc:h2:file:./data/campus_chanakya;DB_CLOSE_DELAY=-1;MODE=MySQL</code></div>
-                  <div><strong>User / Password:</strong> <code>sa / (empty)</code></div>
-                  <div><strong>JPA DDL Auto:</strong> <code>update</code> (atomic entity evolution)</div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+                  <span className="text-[10px] font-bold text-slate-500 uppercase">Database Footprint</span>
+                  <p className="text-lg font-black text-slate-900">{stats.h2DbSize}</p>
+                  <p className="text-[10px] text-slate-500">Persistent file-backed H2 engine</p>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+                  <span className="text-[10px] font-bold text-slate-500 uppercase">Active Connections</span>
+                  <p className="text-lg font-black text-slate-900">{stats.activeConnections} Active Pool</p>
+                  <p className="text-[10px] text-emerald-700 font-bold">HikariCP 5.1 Subsystem</p>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+                  <span className="text-[10px] font-bold text-slate-500 uppercase">Two-Tier Governance</span>
+                  <p className="text-lg font-black text-slate-900">Enforced</p>
+                  <p className="text-[10px] text-emerald-700 font-bold">Superadmin &amp; College Admins</p>
                 </div>
               </div>
             </div>
@@ -732,12 +986,18 @@ export const AdminDashboard = () => {
         )}
       </main>
 
-      {/* Logout Modal */}
+      {/* Logout Confirmation Modal */}
       <LogoutModal
         isOpen={logoutModalOpen}
         onClose={() => setLogoutModalOpen(false)}
         onConfirm={handleConfirmLogout}
-        userName={user?.fullName}
+      />
+
+      {/* Register College Modal */}
+      <RegisterCollegeModal
+        isOpen={registerModalOpen}
+        onClose={() => setRegisterModalOpen(false)}
+        onSuccess={() => fetchAdminData()}
       />
     </div>
   );

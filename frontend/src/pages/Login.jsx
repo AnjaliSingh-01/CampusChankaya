@@ -23,6 +23,7 @@ import {
   Briefcase,
   Users
 } from 'lucide-react';
+import RegisterCollegeModal from '../components/RegisterCollegeModal';
 import './auth.css';
 
 export const Login = ({ defaultTab = 'login' }) => {
@@ -32,6 +33,7 @@ export const Login = ({ defaultTab = 'login' }) => {
 
   // Mode: 'login' | 'signup' | 'forgot'
   const [mode, setMode] = useState(defaultTab);
+  const [registerCollegeOpen, setRegisterCollegeOpen] = useState(false);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -123,6 +125,7 @@ export const Login = ({ defaultTab = 'login' }) => {
       case 'STUDENT': navigate('/student'); break;
       case 'ALUMNI': navigate('/alumni'); break;
       case 'RECRUITER': navigate('/recruiter'); break;
+      case 'SUPER_ADMIN':
       case 'ADMIN': navigate('/admin'); break;
       default: navigate('/student');
     }
@@ -584,6 +587,18 @@ export const Login = ({ defaultTab = 'login' }) => {
           {demoDropdownOpen && (
             <div className="corner-demo-menu" style={{ minWidth: '150px', padding: '0.35rem' }}>
               <div className="corner-demo-items-list" style={{ gap: '0.2rem' }}>
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => {
+                    setDemoDropdownOpen(false);
+                    handleQuickLogin('kavyauncut@gmail.com', 'SUPER_ADMIN');
+                  }}
+                  className="corner-demo-item"
+                  style={{ padding: '0.55rem 0.85rem', justifyContent: 'flex-start' }}
+                >
+                  <span style={{ fontWeight: 600, fontSize: '0.85rem', color: '#0f172a' }}>Super Admin</span>
+                </button>
                 <button
                   type="button"
                   disabled={loading}
@@ -1202,6 +1217,7 @@ export const Login = ({ defaultTab = 'login' }) => {
           <span>Back to CampusChanakya Home</span>
         </Link>
       </div>
+      <RegisterCollegeModal isOpen={registerCollegeOpen} onClose={() => setRegisterCollegeOpen(false)} />
     </div>
   );
 };

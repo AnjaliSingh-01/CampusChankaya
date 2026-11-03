@@ -24,10 +24,12 @@ public class AdminController {
     private final JobRepository jobRepository;
     private final StudentProfileRepository profileRepository;
     private final RedemptionPlanRepository redemptionRepository;
+    private final CollegeRepository collegeRepository;
 
     @GetMapping("/metrics")
     public ResponseEntity<Map<String, Object>> getAdminMetrics() {
         long totalUsers = userRepository.count();
+        long totalColleges = collegeRepository.count();
         List<Assessment> assessments = assessmentRepository.findAll();
         long passedAssessments = assessments.stream().filter(a -> Boolean.TRUE.equals(a.getPassed())).count();
         long activePlacements = jobRepository.count();
@@ -41,7 +43,10 @@ public class AdminController {
 
         String dbSize = "1.2 MB";
         try {
-            File dbFile = new File("./data/campuschanakya.mv.db");
+            File dbFile = new File("./data/campus_chanakya.mv.db");
+            if (!dbFile.exists()) {
+                dbFile = new File("./data/campuschanakya.mv.db");
+            }
             if (dbFile.exists()) {
                 dbSize = String.format("%.1f MB", dbFile.length() / (1024.0 * 1024.0));
             }
@@ -49,6 +54,7 @@ public class AdminController {
 
         Map<String, Object> stats = new HashMap<>();
         stats.put("totalUsers", totalUsers);
+        stats.put("totalColleges", totalColleges);
         stats.put("verifiedSkills", passedAssessments);
         stats.put("activePlacements", activePlacements);
         stats.put("avgPassRate", passRate);
@@ -74,6 +80,14 @@ public class AdminController {
             map.put("department", "Engineering");
             map.put("status", "ACTIVE");
 
+            if (u.getCollege() != null) {
+                map.put("college", u.getCollege().getName());
+                map.put("collegeCode", u.getCollege().getCode());
+            } else {
+                map.put("college", "National Institute of Technology");
+                map.put("collegeCode", "NIT-KKR");
+            }
+
             if (u.getRole() == com.campuschanakya.model.Role.STUDENT) {
                 StudentProfile prof = profileRepository.findByUser(u)
                         .or(() -> profileRepository.findByUserId(u.getId()))
@@ -85,8 +99,10 @@ public class AdminController {
             } else if (u.getRole() == com.campuschanakya.model.Role.RECRUITER) {
                 long jobCount = jobRepository.count();
                 map.put("score", jobCount + " Postings");
+            } else if (u.getRole() == com.campuschanakya.model.Role.SUPER_ADMIN) {
+                map.put("score", "Platform Superadmin");
             } else {
-                map.put("score", "Super Admin");
+                map.put("score", "College Administrator");
             }
 
             result.add(map);

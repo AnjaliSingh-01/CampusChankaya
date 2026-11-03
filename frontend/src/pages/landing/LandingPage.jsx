@@ -13,12 +13,14 @@ import { CampusConversionBanner } from './components/CampusConversionBanner';
 import { FooterSection } from './components/FooterSection';
 import { SearchModal } from './components/SearchModal';
 import { DemoModal } from './components/DemoModal';
+import { RegisterCollegeModal } from '../../components/RegisterCollegeModal';
 import { X, ShieldCheck, ArrowRight, CheckCircle2, Code2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export const LandingPage = () => {
   const [searchOpen, setSearchOpen] = useState(false);
   const [demoOpen, setDemoOpen] = useState(false);
+  const [registerCollegeOpen, setRegisterCollegeOpen] = useState(false);
   const [selectedSolution, setSelectedSolution] = useState(null);
 
   // Smooth scroll reveal animation observer with graceful fallback
@@ -55,10 +57,14 @@ export const LandingPage = () => {
       <LandingNavbar 
         onOpenSearch={() => setSearchOpen(true)} 
         onOpenDemo={() => setDemoOpen(true)} 
+        onOpenRegisterCollege={() => setRegisterCollegeOpen(true)}
       />
 
       {/* 3. Hero Section (Interactive Bézier Track Performance Graph) */}
-      <HeroSection onOpenDemo={() => setDemoOpen(true)} />
+      <HeroSection 
+        onOpenDemo={() => setDemoOpen(true)} 
+        onOpenRegisterCollege={() => setRegisterCollegeOpen(true)}
+      />
 
       {/* 4. Verified Sandboxes & Clearance Metrics Strip with Score Animation */}
       <StatsSection />
@@ -84,6 +90,7 @@ export const LandingPage = () => {
       {/* Interactive Modals */}
       <SearchModal isOpen={searchOpen} onClose={() => setSearchOpen(false)} />
       <DemoModal isOpen={demoOpen} onClose={() => setDemoOpen(false)} />
+      <RegisterCollegeModal isOpen={registerCollegeOpen} onClose={() => setRegisterCollegeOpen(false)} />
 
       {/* Solution Detail Modal */}
       {selectedSolution && (

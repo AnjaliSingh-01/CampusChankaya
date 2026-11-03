@@ -55,7 +55,8 @@ export const Navbar = () => {
       case 'STUDENT': return '/student';
       case 'ALUMNI': return '/alumni';
       case 'RECRUITER': return '/recruiter';
-      case 'ADMIN': return '/admin';
+      case 'ADMIN':
+      case 'SUPER_ADMIN': return '/admin';
       default: return '/student';
     }
   };
