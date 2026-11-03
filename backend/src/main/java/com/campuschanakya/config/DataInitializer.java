@@ -219,7 +219,9 @@ public class DataInitializer implements CommandLineRunner {
             user = userRepository.save(user);
         } else {
             user.setFullName(fullName);
-            user.setPasswordHash(encodedPassword);
+            if (user.getPasswordHash() == null || user.getPasswordHash().isBlank()) {
+                user.setPasswordHash(encodedPassword);
+            }
             user.setRole(role);
             if (college != null) {
                 user.setCollege(college);
