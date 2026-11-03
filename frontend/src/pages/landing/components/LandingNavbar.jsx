@@ -55,8 +55,6 @@ export const LandingNavbar = ({ onOpenSearch, onOpenDemo }) => {
                   handleNavClick(item);
                 }}
               >
-                {item.label === 'Portals & Viva' && (
-                  )}
                 {item.label}
               </a>
             </li>
