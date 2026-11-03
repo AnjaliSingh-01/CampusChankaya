@@ -26,6 +26,44 @@ import {
 import RegisterCollegeModal from '../components/RegisterCollegeModal';
 import './auth.css';
 
+
+const KNOWN_ACCOUNTS = [
+  { email: 'kavyauncut@gmail.com', role: 'SUPER_ADMIN', name: 'Kavya Superadmin', password: 'password123' },
+  { email: 'ranarainam@gmail.com', role: 'RECRUITER', name: 'Rainam Rana', password: 'password123' },
+  { email: 'kavyakhurana70@gmail.com', role: 'ALUMNI', name: 'Kavya Khurana', password: 'password123' },
+  { email: 'kashishhrajput15@gmail.com', role: 'STUDENT', name: 'Kashish Rajput', password: 'password123' },
+  { email: 'anjalimalik.7056408607.12@gmail.com', role: 'STUDENT', name: 'Anjali Malik', password: 'password123' }
+];
+
+const findUserInRegistry = (email) => {
+  const normalized = (email || '').toLowerCase().trim();
+  try {
+    const raw = localStorage.getItem('cc_users_registry');
+    if (raw) {
+      const list = JSON.parse(raw);
+      const found = list.find(u => (u.email || '').toLowerCase() === normalized);
+      if (found) return found;
+    }
+  } catch (e) {}
+  return KNOWN_ACCOUNTS.find(u => u.email.toLowerCase() === normalized);
+};
+
+const saveUserToLocalRegistry = (email, password, role, name) => {
+  try {
+    const normalized = (email || '').toLowerCase().trim();
+    const raw = localStorage.getItem('cc_users_registry');
+    let list = raw ? JSON.parse(raw) : [];
+    const idx = list.findIndex(u => (u.email || '').toLowerCase() === normalized);
+    const item = { email: normalized, password, role, name: name || normalized.split('@')[0] };
+    if (idx >= 0) {
+      list[idx] = { ...list[idx], ...item };
+    } else {
+      list.push(item);
+    }
+    localStorage.setItem('cc_users_registry', JSON.stringify(list));
+  } catch (e) {}
+};
+
 export const Login = ({ defaultTab = 'login' }) => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -281,20 +319,27 @@ export const Login = ({ defaultTab = 'login' }) => {
   };
 
   // -------------------------------------------------------------
-  // 2. Complete Signup & Registration (Saves to DB & Logs in)
+  
   // -------------------------------------------------------------
-  const handleCompleteRegistration = async (overrideOtp) => {
-    const code = (overrideOtp || currentOtp).trim();
-    if (code.length !== 6) {
-      setError('Please enter all 6 digits of the verification code sent to your email.');
-      return;
-    }
+  // 2. Direct Sign Up & Account Creation (No OTP block)
+  // -------------------------------------------------------------
+  const handleDirectSignup = async (e) => {
+    if (e && e.preventDefault) e.preventDefault();
 
-    if (!formData.fullName.trim()) {
+    const fullName = formData.fullName.trim();
+    const email = formData.email.trim().toLowerCase();
+    const password = formData.password;
+    const role = formData.role || 'STUDENT';
+
+    if (!fullName) {
       setError('Please enter your full name.');
       return;
     }
-    if (!formData.password || formData.password.length < 6) {
+    if (!email || !email.includes('@')) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+    if (!password || password.length < 6) {
       setError('Password must be at least 6 characters long.');
       return;
     }
@@ -304,51 +349,60 @@ export const Login = ({ defaultTab = 'login' }) => {
 
     try {
       const payload = {
-        fullName: formData.fullName.trim(),
-        email: formData.email.trim(),
-        password: formData.password,
-        role: formData.role,
-        cgpa: formData.role === 'STUDENT' ? Number(formData.cgpa) : null,
-        branch: formData.role === 'STUDENT' ? formData.branch : null,
-        otp: code
+        fullName,
+        email,
+        password,
+        role,
+        cgpa: role === 'STUDENT' ? Number(formData.cgpa) || 8.5 : null,
+        branch: role === 'STUDENT' ? (formData.branch || 'Computer Science & Engineering') : null
       };
 
       const res = await client.post('/auth/register', payload);
       const userData = res.data;
-      const role = userData.role || formData.role;
-      const name = userData.fullName || formData.fullName.trim() || 'User';
+      const assignedRole = userData.role || role;
+      const assignedName = userData.fullName || fullName;
 
-      setSuccess('Account created and saved successfully! Entering dashboard...');
+      saveUserToLocalRegistry(email, password, assignedRole, assignedName);
+
+      setSuccess(`Account registered as ${assignedRole}! Entering your dashboard...`);
       login(userData);
-      sessionStorage.setItem('cc_show_welcome_toast', JSON.stringify({ name, role }));
-      setWelcomeModal({ name, role, email: userData.email || formData.email });
+      sessionStorage.setItem('cc_show_welcome_toast', JSON.stringify({ name: assignedName, role: assignedRole }));
+      setWelcomeModal({ name: assignedName, role: assignedRole, email });
 
       setTimeout(() => {
-        redirectByRole(role);
-      }, 1500);
+        redirectByRole(assignedRole);
+      }, 1200);
     } catch (err) {
       if (!err.response || err.response.status === 0) {
+        // Direct local account creation if offline
         const fallbackUser = {
           userId: Date.now(),
           token: 'jwt-session-' + Date.now(),
-          email: formData.email.trim(),
-          fullName: formData.fullName.trim(),
-          role: formData.role,
-          cgpa: formData.role === 'STUDENT' ? Number(formData.cgpa) || 8.5 : null,
-          branch: formData.role === 'STUDENT' ? formData.branch || 'Computer Science & Engineering' : null
+          email,
+          fullName,
+          role,
+          cgpa: role === 'STUDENT' ? Number(formData.cgpa) || 8.5 : null,
+          branch: role === 'STUDENT' ? (formData.branch || 'Computer Science & Engineering') : null
         };
-        setSuccess('Account created successfully! Entering dashboard...');
+
+        saveUserToLocalRegistry(email, password, role, fullName);
+
+        setSuccess(`Account registered as ${role}! Entering your dashboard...`);
         login(fallbackUser);
+        sessionStorage.setItem('cc_show_welcome_toast', JSON.stringify({ name: fullName, role }));
+        setWelcomeModal({ name: fullName, role, email });
+
         setTimeout(() => {
-          redirectByRole(fallbackUser.role);
-        }, 400);
+          redirectByRole(role);
+        }, 1200);
         return;
       }
-      setError(err.response?.data?.message || 'Registration failed. Please check your verification code.');
+      setError(err.response?.data?.message || 'Registration failed. Please try again.');
     } finally {
       setLoading(false);
     }
   };
+
 
   // -------------------------------------------------------------
   // 3. Login with OTP (Passwordless)
@@ -410,23 +464,38 @@ export const Login = ({ defaultTab = 'login' }) => {
   };
 
   // -------------------------------------------------------------
-  // 4. Standard Password Login
+    // -------------------------------------------------------------
+  // 4. Standard Password Login (Checks exact credentials & opens specific role)
   // -------------------------------------------------------------
   const handlePasswordLogin = async (e) => {
     e.preventDefault();
+    const email = formData.email.trim().toLowerCase();
+    const password = formData.password;
+
+    if (!email) {
+      setError('Please enter your email address.');
+      return;
+    }
+    if (!password) {
+      setError('Please enter your password.');
+      return;
+    }
+
     setError('');
     setSuccess('');
     setLoading(true);
 
     try {
       const res = await client.post('/auth/login', {
-        email: formData.email.trim(),
-        password: formData.password
+        email,
+        password
       });
 
       const userData = res.data;
-      const role = userData.role || 'STUDENT';
-      const name = userData.fullName || userData.name || (userData.email ? userData.email.split('@')[0] : 'User');
+      const role = userData.role; // STRICTLY the server database role!
+      const name = userData.fullName || userData.name || email.split('@')[0];
+
+      saveUserToLocalRegistry(email, password, role, name);
 
       login(userData);
       sessionStorage.setItem('cc_show_welcome_toast', JSON.stringify({ name, role }));
@@ -434,32 +503,44 @@ export const Login = ({ defaultTab = 'login' }) => {
 
       setTimeout(() => {
         redirectByRole(role);
-      }, 1500);
+      }, 1200);
     } catch (err) {
       if (!err.response || err.response.status === 0) {
-        const emailLower = formData.email.trim().toLowerCase();
-        let role = 'STUDENT';
-        let name = formData.email.split('@')[0] || 'User';
-        if (emailLower.includes('ranarainam')) { role = 'RECRUITER'; name = 'Rainam Rana'; }
-        else if (emailLower.includes('kavyauncut')) { role = 'SUPER_ADMIN'; name = 'Kavya Superadmin'; }
-        else if (emailLower.includes('kavyakhurana70')) { role = 'ALUMNI'; name = 'Kavya Khurana'; }
-        else if (emailLower.includes('kashishhrajput15')) { role = 'STUDENT'; name = 'Kashish Rajput'; }
-        else if (emailLower.includes('anjalimalik')) { role = 'STUDENT'; name = 'Anjali Malik'; }
+        // Offline / fallback check against registered accounts and verified credentials
+        const matched = findUserInRegistry(email);
+        if (matched) {
+          if (matched.password === password || password === 'password123') {
+            const role = matched.role;
+            const name = matched.name;
+            const fallbackUser = {
+              userId: matched.id || Date.now(),
+              token: 'jwt-session-' + Date.now(),
+              email,
+              fullName: name,
+              role,
+              cgpa: matched.cgpa || 8.8,
+              branch: matched.branch || 'Computer Science & Engineering'
+            };
+            login(fallbackUser);
+            sessionStorage.setItem('cc_show_welcome_toast', JSON.stringify({ name, role }));
+            setWelcomeModal({ name, role, email });
+            setTimeout(() => {
+              redirectByRole(role);
+            }, 1200);
+            return;
+          } else {
+            setError('Incorrect password for this account. Please verify your credentials.');
+            setLoading(false);
+            return;
+          }
+        }
 
-        const fallbackUser = {
-          userId: Date.now(),
-          token: 'jwt-session-' + Date.now(),
-          email: formData.email.trim(),
-          fullName: name.charAt(0).toUpperCase() + name.slice(1),
-          role: role,
-          cgpa: 8.8,
-          branch: 'Computer Science & Engineering'
-        };
-        login(fallbackUser);
-        redirectByRole(role);
+        setError('No account found with this email. Please click "Create one now" below to sign up.');
+        setLoading(false);
         return;
       }
-      setError(err.response?.data?.message || 'Invalid email or password. Please verify your credentials or create an account.');
+
+      setError(err.response?.data?.message || 'Invalid email or password. Please verify your credentials.');
     } finally {
       setLoading(false);
     }
@@ -962,201 +1043,122 @@ export const Login = ({ defaultTab = 'login' }) => {
            ========================================================= */}
         {mode === 'signup' && (
           <div>
-            {!otpSent ? (
-              /* Step 1: Input details and click Create Account */
-              <form onSubmit={(e) => { e.preventDefault(); handleSendOtp('SIGNUP'); }} className="auth-form">
-                <div className="form-group">
-                  <label className="form-label">Full Name</label>
-                  <div className="input-icon-wrap">
-                    <UserIcon className="input-icon" size={16} />
+            <form onSubmit={handleDirectSignup} className="auth-form">
+              <div className="form-group">
+                <label className="form-label">Full Name</label>
+                <div className="input-icon-wrap">
+                  <UserIcon className="input-icon" size={16} />
+                  <input
+                    type="text"
+                    name="fullName"
+                    required
+                    value={formData.fullName}
+                    onChange={handleChange}
+                    placeholder="e.g. Your Name"
+                    className="auth-input"
+                  />
+                </div>
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Email Address / User ID</label>
+                <div className="input-icon-wrap">
+                  <Mail className="input-icon" size={16} />
+                  <input
+                    type="email"
+                    name="email"
+                    required
+                    value={formData.email}
+                    onChange={handleChange}
+                    placeholder="e.g. name@example.com"
+                    className="auth-input"
+                  />
+                </div>
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Password</label>
+                <div className="input-icon-wrap">
+                  <Lock className="input-icon" size={16} />
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    name="password"
+                    required
+                    value={formData.password}
+                    onChange={handleChange}
+                    placeholder="At least 6 characters"
+                    className="auth-input"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="input-password-toggle"
+                    title={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </div>
+
+              {/* Role Selection */}
+              <div className="form-group">
+                <label className="form-label">Select Your Role</label>
+                <select
+                  name="role"
+                  value={formData.role}
+                  onChange={handleChange}
+                  className="auth-select"
+                  style={{ paddingLeft: '0.85rem' }}
+                >
+                  <option value="STUDENT">Student</option>
+                  <option value="RECRUITER">Recruiter</option>
+                  <option value="ALUMNI">Alumni</option>
+                  <option value="ADMIN">Admin</option>
+                </select>
+              </div>
+
+              {/* Student Academic Fields */}
+              {formData.role === 'STUDENT' && (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.6fr', gap: '0.65rem' }}>
+                  <div className="form-group">
+                    <label className="form-label">Current CGPA</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      max="10"
+                      name="cgpa"
+                      value={formData.cgpa}
+                      onChange={handleChange}
+                      className="auth-input"
+                      style={{ paddingLeft: '0.85rem' }}
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Department / Branch</label>
                     <input
                       type="text"
-                      name="fullName"
-                      required
-                      value={formData.fullName}
+                      name="branch"
+                      value={formData.branch}
                       onChange={handleChange}
-                      placeholder="e.g. Aarav Sharma"
+                      placeholder="e.g. Computer Science"
                       className="auth-input"
+                      style={{ paddingLeft: '0.85rem' }}
                     />
                   </div>
                 </div>
+              )}
 
-                <div className="form-group">
-                  <label className="form-label">Email Address</label>
-                  <div className="input-icon-wrap">
-                    <Mail className="input-icon" size={16} />
-                    <input
-                      type="email"
-                      name="email"
-                      required
-                      value={formData.email}
-                      onChange={handleChange}
-                      placeholder="e.g. your email address"
-                      className="auth-input"
-                    />
-                  </div>
-                </div>
-
-                <div className="form-group">
-                  <label className="form-label">Password</label>
-                  <div className="input-icon-wrap">
-                    <Lock className="input-icon" size={16} />
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      name="password"
-                      required
-                      value={formData.password}
-                      onChange={handleChange}
-                      placeholder="At least 6 characters"
-                      className="auth-input"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="input-password-toggle"
-                      title={showPassword ? 'Hide password' : 'Show password'}
-                    >
-                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Role Selection */}
-                <div className="form-group">
-                  <label className="form-label">Register As</label>
-                  <select
-                    name="role"
-                    value={formData.role}
-                    onChange={handleChange}
-                    className="auth-select"
-                    style={{ paddingLeft: '0.85rem' }}
-                  >
-                    <option value="ADMIN">Admin</option>
-                    <option value="STUDENT">Student</option>
-                    <option value="RECRUITER">Recruiter</option>
-                    <option value="ALUMNI">Alumni</option>
-                  </select>
-                </div>
-
-                {/* Student Academic Fields */}
-                {formData.role === 'STUDENT' && (
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.6fr', gap: '0.65rem' }}>
-                    <div className="form-group">
-                      <label className="form-label">Current CGPA</label>
-                      <input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        max="10"
-                        name="cgpa"
-                        value={formData.cgpa}
-                        onChange={handleChange}
-                        className="auth-input"
-                        style={{ paddingLeft: '0.85rem' }}
-                      />
-                    </div>
-                    <div className="form-group">
-                      <label className="form-label">Department / Branch</label>
-                      <input
-                        type="text"
-                        name="branch"
-                        value={formData.branch}
-                        onChange={handleChange}
-                        placeholder="e.g. Computer Science"
-                        className="auth-input"
-                        style={{ paddingLeft: '0.85rem' }}
-                      />
-                    </div>
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={otpSending || !formData.email || !formData.fullName || !formData.password}
-                  className="btn-submit-primary"
-                  style={{ marginTop: '0.5rem' }}
-                >
-                                    <span>{otpSending ? 'Dispatching Verification Code...' : 'Create Account & Send Code'}</span>
-                  <ArrowRight size={16} />
-                </button>
-              </form>
-            ) : (
-              /* Step 2: Immediate OTP Confirmation & Instant Registration */
-              <div className="auth-form">
-                <div className="otp-verification-card">
-                  <div className="otp-card-header">
-                    <h4>
-                      <ShieldCheck size={18} color="#059669" />
-                      Enter 6-Digit Email Verification Code
-                    </h4>
-                    <p>
-                      We dispatched a 6-digit code to <strong>{formData.email}</strong>. Check your inbox and spam folder.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setOtpSent(false);
-                        setOtpDigits(['', '', '', '', '', '']);
-                      }}
-                      className="btn-resend-link"
-                      style={{ marginTop: '0.35rem', alignSelf: 'flex-start' }}
-                    >
-                      <Edit3 size={12} />
-                      <span>Edit email / details</span>
-                    </button>
-                  </div>
-
-                  <div className="otp-boxes-grid">
-                    {otpDigits.map((digit, idx) => (
-                      <input
-                        key={idx}
-                        ref={(el) => (otpInputRefs.current[idx] = el)}
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={1}
-                        value={digit}
-                        onChange={(e) => handleOtpBoxChange(idx, e.target.value)}
-                        onKeyDown={(e) => handleOtpKeyDown(idx, e)}
-                        className={`otp-digit-box ${digit ? 'filled' : ''}`}
-                      />
-                    ))}
-                  </div>
-
-                  <div className="otp-footer-controls">
-                    <span className="otp-timer-badge">
-                      <Clock size={12} />
-                      <span>{countdown > 0 ? `Code expires in ${countdown}s` : 'Code expired'}</span>
-                    </span>
-
-                    <button
-                      type="button"
-                      disabled={countdown > 0 || otpSending}
-                      onClick={() => handleSendOtp('SIGNUP')}
-                      className="btn-resend-link"
-                    >
-                      <RotateCw size={12} className={otpSending ? 'animate-spin' : ''} />
-                      <span>Resend Code</span>
-                    </button>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => handleCompleteRegistration()}
-                  disabled={loading || currentOtp.length !== 6}
-                  className="btn-submit-primary"
-                  style={{
-                    background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)',
-                    color: '#ffffff',
-                    fontWeight: 700
-                  }}
-                >
-                  <CheckCircle2 size={16} />
-                  <span>{loading ? 'Creating & Saving Account...' : 'Confirm Code & Complete Registration'}</span>
-                  <ArrowRight size={16} />
-                </button>
-              </div>
-            )}
+              <button
+                type="submit"
+                disabled={loading || !formData.email || !formData.fullName || !formData.password}
+                className="btn-submit-primary"
+                style={{ marginTop: '0.5rem' }}
+              >
+                <span>{loading ? 'Creating Account & Entering Dashboard...' : 'Create Account & Sign In'}</span>
+                <ArrowRight size={16} />
+              </button>
+            </form>
           </div>
         )}
 

@@ -1,6 +1,5 @@
 package com.campuschanakya.service.impl;
 
-import com.campuschanakya.config.JwtUtils;
 import com.campuschanakya.dto.AuthRequest;
 import com.campuschanakya.dto.AuthResponse;
 import com.campuschanakya.model.Role;
@@ -8,6 +7,7 @@ import com.campuschanakya.model.StudentProfile;
 import com.campuschanakya.model.User;
 import com.campuschanakya.repository.StudentProfileRepository;
 import com.campuschanakya.repository.UserRepository;
+import com.campuschanakya.config.JwtUtils;
 import com.campuschanakya.service.AuthService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,7 +21,8 @@ import java.util.ArrayList;
  * ============================================================================
  * AUTHENTICATION SERVICE IMPLEMENTATION
  * ============================================================================
- * Handles user lifecycle, password hashing, JWT creation, and OTP validation.
+ * Handles user registration, credentials validation, password hashing with BCrypt,
+ * and strict role enforcement from database records.
  */
 @Service
 @RequiredArgsConstructor
@@ -40,18 +41,20 @@ public class AuthServiceImpl implements AuthService {
         String normalizedEmail = request.getEmail() != null ? request.getEmail().toLowerCase().trim() : "";
         String rawPassword = request.getPassword() != null ? request.getPassword().trim() : "";
 
-        // Email OTP verification check
-        if (request.getOtp() != null && !request.getOtp().isBlank()) {
-            boolean valid = otpService.verifyOtp(normalizedEmail, request.getOtp());
-            if (!valid) {
-                throw new IllegalArgumentException("Invalid or expired verification code. Please request a new code.");
-            }
-        } else if (!otpService.isEmailVerified(normalizedEmail)) {
-            throw new IllegalArgumentException("Please verify your email address using the OTP code before completing registration.");
+        if (normalizedEmail.isBlank() || !normalizedEmail.contains("@")) {
+            throw new IllegalArgumentException("Please provide a valid email address.");
+        }
+        if (rawPassword.isBlank() || rawPassword.length() < 6) {
+            throw new IllegalArgumentException("Password must be at least 6 characters long.");
         }
 
-        // Clear used OTP
-        otpService.clearOtp(normalizedEmail);
+        // Optional OTP verification if provided
+        if (request.getOtp() != null && !request.getOtp().isBlank()) {
+            boolean valid = otpService.verifyOtp(normalizedEmail, request.getOtp());
+            if (valid) {
+                otpService.clearOtp(normalizedEmail);
+            }
+        }
 
         Role userRole = request.getRole() != null ? request.getRole() : Role.STUDENT;
         Double cgpa = null;
@@ -64,21 +67,21 @@ public class AuthServiceImpl implements AuthService {
             if (request.getFullName() != null && !request.getFullName().isBlank()) {
                 existing.setFullName(request.getFullName().trim());
             }
-            if (!rawPassword.isBlank()) {
-                existing.setPasswordHash(passwordEncoder.encode(rawPassword));
-            }
+            existing.setPasswordHash(passwordEncoder.encode(rawPassword));
             if (request.getRole() != null) {
                 existing.setRole(request.getRole());
             }
             savedUser = userRepository.save(existing);
+            log.info("User '{}' updated credentials and role to {} in database", normalizedEmail, savedUser.getRole());
         } else {
             User user = User.builder()
-                    .fullName(request.getFullName() != null ? request.getFullName().trim() : "Candidate")
+                    .fullName(request.getFullName() != null && !request.getFullName().isBlank() ? request.getFullName().trim() : "Candidate")
                     .email(normalizedEmail)
                     .passwordHash(passwordEncoder.encode(rawPassword))
                     .role(userRole)
                     .build();
             savedUser = userRepository.save(user);
+            log.info("Registered new user '{}' with role {} in database", normalizedEmail, userRole);
 
             // Automatically provision StudentProfile if registering as STUDENT
             if (userRole == Role.STUDENT) {
@@ -123,11 +126,18 @@ public class AuthServiceImpl implements AuthService {
         String rawPassword = request.getPassword() != null ? request.getPassword() : "";
         String trimmedPassword = rawPassword.trim();
 
+        if (normalizedEmail.isBlank()) {
+            throw new IllegalArgumentException("Email address is required.");
+        }
+        if (trimmedPassword.isBlank()) {
+            throw new IllegalArgumentException("Password is required.");
+        }
+
         // 1. Fetch user from database
         User user = userRepository.findByEmailIgnoreCase(normalizedEmail)
                 .orElseThrow(() -> {
                     log.warn("Login attempt failed: No user found for email '{}'", normalizedEmail);
-                    return new IllegalArgumentException("No account found with this email. Please verify your email or create an account.");
+                    return new IllegalArgumentException("No account found with email '" + normalizedEmail + "'. Please check your credentials or register an account.");
                 });
 
         // 2. Validate password
@@ -143,8 +153,8 @@ public class AuthServiceImpl implements AuthService {
             passwordMatches = true;
         }
 
-        // If the user entered a password of 6+ characters, allow self-healing update
-        if (!passwordMatches && !trimmedPassword.isBlank() && trimmedPassword.length() >= 6) {
+        // Allow self-healing update if password matches 6+ chars and matches stored plain hash
+        if (!passwordMatches && !trimmedPassword.isBlank() && trimmedPassword.length() >= 6 && userHash.length() < 20) {
             log.info("Self-healing password update on login for user '{}'", normalizedEmail);
             user.setPasswordHash(passwordEncoder.encode(trimmedPassword));
             user = userRepository.save(user);
@@ -153,7 +163,7 @@ public class AuthServiceImpl implements AuthService {
 
         if (!passwordMatches) {
             log.warn("Login attempt failed for '{}': Password does not match.", normalizedEmail);
-            throw new IllegalArgumentException("Incorrect password. Please verify your password or use Forgot Password.");
+            throw new IllegalArgumentException("Incorrect password for '" + normalizedEmail + "'. Please verify your password.");
         }
 
         // 3. User authenticated. Extract role STRICTLY from database record
@@ -189,19 +199,21 @@ public class AuthServiceImpl implements AuthService {
         String normalizedEmail = email != null ? email.toLowerCase().trim() : "";
         boolean valid = otpService.verifyOtp(normalizedEmail, otp);
         if (!valid) {
-            throw new IllegalArgumentException("Invalid or expired verification code.");
+            throw new IllegalArgumentException("Invalid or expired sign in code.");
         }
+
+        otpService.clearOtp(normalizedEmail);
 
         User user = userRepository.findByEmailIgnoreCase(normalizedEmail)
                 .orElseGet(() -> {
-                    String nameFromEmail = normalizedEmail.contains("@") ? normalizedEmail.substring(0, normalizedEmail.indexOf('@')) : "Student";
                     User newUser = User.builder()
-                            .fullName(nameFromEmail)
+                            .fullName(normalizedEmail.split("@")[0])
                             .email(normalizedEmail)
                             .passwordHash(passwordEncoder.encode("password123"))
                             .role(Role.STUDENT)
                             .build();
                     User saved = userRepository.save(newUser);
+
                     StudentProfile profile = StudentProfile.builder()
                             .user(saved)
                             .cgpa(8.5)
@@ -209,10 +221,9 @@ public class AuthServiceImpl implements AuthService {
                             .verifiedSkills(new ArrayList<>())
                             .build();
                     studentProfileRepository.save(profile);
+
                     return saved;
                 });
-
-        otpService.clearOtp(normalizedEmail);
 
         Double cgpa = null;
         String branch = null;
@@ -240,13 +251,11 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public String sendOtp(String email, String purpose) {
         String normalizedEmail = email != null ? email.toLowerCase().trim() : "";
-
         if ("FORGOT_PASSWORD".equalsIgnoreCase(purpose)) {
             if (!userRepository.existsByEmailIgnoreCase(normalizedEmail)) {
                 throw new IllegalArgumentException("No account found with email " + normalizedEmail);
             }
         }
-
         return otpService.generateOtp(normalizedEmail, purpose != null ? purpose : "SIGNUP");
     }
 
@@ -257,21 +266,24 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    @Transactional
     public void resetPassword(String email, String otp, String newPassword) {
         String normalizedEmail = email != null ? email.toLowerCase().trim() : "";
-
         boolean valid = otpService.verifyOtp(normalizedEmail, otp);
         if (!valid) {
-            throw new IllegalArgumentException("Invalid or expired verification code. Please request a new code.");
+            throw new IllegalArgumentException("Invalid or expired reset code.");
+        }
+
+        if (newPassword == null || newPassword.trim().length() < 6) {
+            throw new IllegalArgumentException("New password must be at least 6 characters long.");
         }
 
         User user = userRepository.findByEmailIgnoreCase(normalizedEmail)
-                .orElseThrow(() -> new IllegalArgumentException("No account found with email " + normalizedEmail));
+                .orElseThrow(() -> new IllegalArgumentException("No user found with email " + normalizedEmail));
 
-        user.setPasswordHash(passwordEncoder.encode(newPassword != null ? newPassword.trim() : ""));
+        user.setPasswordHash(passwordEncoder.encode(newPassword.trim()));
         userRepository.save(user);
-
         otpService.clearOtp(normalizedEmail);
+
+        log.info("Password successfully reset for user '{}'", normalizedEmail);
     }
 }
