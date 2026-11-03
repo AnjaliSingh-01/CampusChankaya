@@ -63,10 +63,10 @@ export const Navbar = () => {
   };
 
   const roleConfigs = [
-    { role: 'STUDENT', label: 'Student Candidate', path: '/student', email: 'student@campus.edu', icon: GraduationCap, color: '#059669' },
-    { role: 'ALUMNI', label: 'Alumni Mentor', path: '/alumni', email: 'alumni@campus.edu', icon: Users, color: '#0284c7' },
-    { role: 'RECRUITER', label: 'Corporate Recruiter', path: '/recruiter', email: 'recruiter@campus.edu', icon: Briefcase, color: '#7c3aed' },
-    { role: 'ADMIN', label: 'Academic Governance', path: '/admin', email: 'admin@campus.edu', icon: ShieldCheck, color: '#0f172a' }
+    { role: 'ADMIN', label: 'Admin', path: '/admin', email: 'admin@campus.edu' },
+    { role: 'STUDENT', label: 'Student', path: '/student', email: 'student@campus.edu' },
+    { role: 'RECRUITER', label: 'Recruiter', path: '/recruiter', email: 'recruiter@campus.edu' },
+    { role: 'ALUMNI', label: 'Alumni', path: '/alumni', email: 'alumni@campus.edu' }
   ];
 
   const handleQuickSwitchRole = async (target) => {
@@ -134,9 +134,7 @@ export const Navbar = () => {
 
               {roleMenuOpen && (
                 <div className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-1.5rem)] bg-white rounded-2xl shadow-2xl border border-slate-200 py-2 z-50 animate-fade-in text-slate-900">
-                  <div className="px-3.5 py-1.5 border-b border-slate-100 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-                    Switch Authenticated Persona
-                  </div>
+                  
                   {roleConfigs.map((r) => {
                     const Icon = r.icon;
                     const isCurrent = user?.role === r.role;
@@ -149,9 +147,6 @@ export const Navbar = () => {
                         }`}
                       >
                         <div className="flex items-center gap-2.5">
-                          <div className="w-6 h-6 rounded-lg bg-slate-100 flex items-center justify-center text-slate-700">
-                            <Icon className="w-3.5 h-3.5" />
-                          </div>
                           <span>{r.label}</span>
                         </div>
                         {isCurrent && (

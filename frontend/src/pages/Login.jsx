@@ -583,75 +583,8 @@ export const Login = ({ defaultTab = 'login' }) => {
           </button>
 
           {demoDropdownOpen && (
-            <div className="corner-demo-menu">
-              <div className="corner-demo-menu-header">
-                <span className="corner-menu-title">Select Role</span>
-              </div>
-
-              <div className="corner-demo-items-list">
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={() => {
-                    setDemoDropdownOpen(false);
-                    handleQuickLogin('student@campus.edu', 'STUDENT');
-                  }}
-                  className="corner-demo-item"
-                >
-                  <div className="corner-item-icon-box">
-                    <GraduationCap size={15} color="#059669" />
-                  </div>
-                  <div className="corner-item-content">
-                    <div className="corner-item-row">
-                      <span className="corner-item-role">Student</span>
-                      <span className="corner-item-pill green">Candidate</span>
-                    </div>
-                    <span className="corner-item-desc">Aarav Sharma · student@campus.edu</span>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={() => {
-                    setDemoDropdownOpen(false);
-                    handleQuickLogin('recruiter@campus.edu', 'RECRUITER');
-                  }}
-                  className="corner-demo-item"
-                >
-                  <div className="corner-item-icon-box">
-                    <Briefcase size={15} color="#7c3aed" />
-                  </div>
-                  <div className="corner-item-content">
-                    <div className="corner-item-row">
-                      <span className="corner-item-role">Recruiter</span>
-                      <span className="corner-item-pill blue">Corporate</span>
-                    </div>
-                    <span className="corner-item-desc">Rohit Verma · recruiter@campus.edu</span>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={() => {
-                    setDemoDropdownOpen(false);
-                    handleQuickLogin('alumni@campus.edu', 'ALUMNI');
-                  }}
-                  className="corner-demo-item"
-                >
-                  <div className="corner-item-icon-box">
-                    <Users size={15} color="#0284c7" />
-                  </div>
-                  <div className="corner-item-content">
-                    <div className="corner-item-row">
-                      <span className="corner-item-role">Alumni Mentor</span>
-                      <span className="corner-item-pill purple">Engineering</span>
-                    </div>
-                    <span className="corner-item-desc">Priya Patel · alumni@campus.edu</span>
-                  </div>
-                </button>
-
+            <div className="corner-demo-menu" style={{ minWidth: '150px', padding: '0.35rem' }}>
+              <div className="corner-demo-items-list" style={{ gap: '0.2rem' }}>
                 <button
                   type="button"
                   disabled={loading}
@@ -660,22 +593,46 @@ export const Login = ({ defaultTab = 'login' }) => {
                     handleQuickLogin('admin@campus.edu', 'ADMIN');
                   }}
                   className="corner-demo-item"
+                  style={{ padding: '0.55rem 0.85rem', justifyContent: 'flex-start' }}
                 >
-                  <div className="corner-item-icon-box">
-                    <ShieldCheck size={15} color="#0f172a" />
-                  </div>
-                  <div className="corner-item-content">
-                    <div className="corner-item-row">
-                      <span className="corner-item-role">Administrator</span>
-                      <span className="corner-item-pill slate">Placement Cell</span>
-                    </div>
-                    <span className="corner-item-desc">System Admin · admin@campus.edu</span>
-                  </div>
+                  <span style={{ fontWeight: 600, fontSize: '0.85rem', color: '#0f172a' }}>Admin</span>
                 </button>
-              </div>
-
-              <div className="corner-demo-menu-footer">
-                <span>Password: <code>password123</code></span>
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => {
+                    setDemoDropdownOpen(false);
+                    handleQuickLogin('student@campus.edu', 'STUDENT');
+                  }}
+                  className="corner-demo-item"
+                  style={{ padding: '0.55rem 0.85rem', justifyContent: 'flex-start' }}
+                >
+                  <span style={{ fontWeight: 600, fontSize: '0.85rem', color: '#0f172a' }}>Student</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => {
+                    setDemoDropdownOpen(false);
+                    handleQuickLogin('recruiter@campus.edu', 'RECRUITER');
+                  }}
+                  className="corner-demo-item"
+                  style={{ padding: '0.55rem 0.85rem', justifyContent: 'flex-start' }}
+                >
+                  <span style={{ fontWeight: 600, fontSize: '0.85rem', color: '#0f172a' }}>Recruiter</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => {
+                    setDemoDropdownOpen(false);
+                    handleQuickLogin('alumni@campus.edu', 'ALUMNI');
+                  }}
+                  className="corner-demo-item"
+                  style={{ padding: '0.55rem 0.85rem', justifyContent: 'flex-start' }}
+                >
+                  <span style={{ fontWeight: 600, fontSize: '0.85rem', color: '#0f172a' }}>Alumni</span>
+                </button>
               </div>
             </div>
           )}
@@ -1050,20 +1007,18 @@ export const Login = ({ defaultTab = 'login' }) => {
                 {/* Role Selection */}
                 <div className="form-group">
                   <label className="form-label">Register As</label>
-                  <div className="input-icon-wrap">
-                    <Building2 className="input-icon" size={16} />
-                    <select
-                      name="role"
-                      value={formData.role}
-                      onChange={handleChange}
-                      className="auth-select"
-                    >
-                      <option value="STUDENT">Student</option>
-                      <option value="RECRUITER">Recruiter</option>
-                      <option value="ALUMNI">Alumni</option>
-                      <option value="ADMIN">Admin</option>
-                    </select>
-                  </div>
+                  <select
+                    name="role"
+                    value={formData.role}
+                    onChange={handleChange}
+                    className="auth-select"
+                    style={{ paddingLeft: '0.85rem' }}
+                  >
+                    <option value="ADMIN">Admin</option>
+                    <option value="STUDENT">Student</option>
+                    <option value="RECRUITER">Recruiter</option>
+                    <option value="ALUMNI">Alumni</option>
+                  </select>
                 </div>
 
                 {/* Student Academic Fields */}
