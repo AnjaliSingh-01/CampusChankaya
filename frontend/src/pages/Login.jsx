@@ -61,6 +61,7 @@ export const Login = ({ defaultTab = 'login' }) => {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [demoDropdownOpen, setDemoDropdownOpen] = useState(false);
+  const [welcomeModal, setWelcomeModal] = useState(null);
 
   const dropdownRef = useRef(null);
   const otpInputRefs = useRef([]);
@@ -311,11 +312,18 @@ export const Login = ({ defaultTab = 'login' }) => {
       };
 
       const res = await client.post('/auth/register', payload);
+      const userData = res.data;
+      const role = userData.role || formData.role;
+      const name = userData.fullName || formData.fullName.trim() || 'User';
+
       setSuccess('Account created and saved successfully! Entering dashboard...');
-      login(res.data);
+      login(userData);
+      sessionStorage.setItem('cc_show_welcome_toast', JSON.stringify({ name, role }));
+      setWelcomeModal({ name, role, email: userData.email || formData.email });
+
       setTimeout(() => {
-        redirectByRole(res.data.role);
-      }, 400);
+        redirectByRole(role);
+      }, 1500);
     } catch (err) {
       if (!err.response || err.response.status === 0) {
         const fallbackUser = {
@@ -359,11 +367,18 @@ export const Login = ({ defaultTab = 'login' }) => {
         otp: code
       });
 
+      const userData = res.data;
+      const role = userData.role || 'STUDENT';
+      const name = userData.fullName || userData.name || (userData.email ? userData.email.split('@')[0] : 'User');
+
       setSuccess('Signed in successfully! Entering dashboard...');
-      login(res.data);
+      login(userData);
+      sessionStorage.setItem('cc_show_welcome_toast', JSON.stringify({ name, role }));
+      setWelcomeModal({ name, role, email: userData.email });
+
       setTimeout(() => {
-        redirectByRole(res.data.role);
-      }, 400);
+        redirectByRole(role);
+      }, 1500);
     } catch (err) {
       if (!err.response || err.response.status === 0) {
         const emailLower = formData.email.trim().toLowerCase();
@@ -407,8 +422,17 @@ export const Login = ({ defaultTab = 'login' }) => {
         password: formData.password
       });
 
-      login(res.data);
-      redirectByRole(res.data.role);
+      const userData = res.data;
+      const role = userData.role || 'STUDENT';
+      const name = userData.fullName || userData.name || (userData.email ? userData.email.split('@')[0] : 'User');
+
+      login(userData);
+      sessionStorage.setItem('cc_show_welcome_toast', JSON.stringify({ name, role }));
+      setWelcomeModal({ name, role, email: userData.email });
+
+      setTimeout(() => {
+        redirectByRole(role);
+      }, 1500);
     } catch (err) {
       if (!err.response || err.response.status === 0) {
         const emailLower = formData.email.trim().toLowerCase();
@@ -500,8 +524,17 @@ export const Login = ({ defaultTab = 'login' }) => {
         password: 'password123',
         role
       });
-      login(res.data);
-      redirectByRole(res.data.role);
+      const userData = res.data;
+      const userRole = userData.role || role;
+      const name = userData.fullName || userData.name || email.split('@')[0];
+
+      login(userData);
+      sessionStorage.setItem('cc_show_welcome_toast', JSON.stringify({ name, role: userRole }));
+      setWelcomeModal({ name, role: userRole, email: userData.email });
+
+      setTimeout(() => {
+        redirectByRole(userRole);
+      }, 1500);
     } catch (err) {
       if (!err.response || err.response.status === 0) {
         let role = 'STUDENT';
@@ -1025,10 +1058,10 @@ export const Login = ({ defaultTab = 'login' }) => {
                       onChange={handleChange}
                       className="auth-select"
                     >
-                      <option value="STUDENT">Student Candidate</option>
-                      <option value="ALUMNI">Alumni Mentor</option>
-                      <option value="RECRUITER">Company Recruiter</option>
-                      <option value="ADMIN">Institutional Admin</option>
+                      <option value="STUDENT">Student</option>
+                      <option value="RECRUITER">Recruiter</option>
+                      <option value="ALUMNI">Alumni</option>
+                      <option value="ADMIN">Admin</option>
                     </select>
                   </div>
                 </div>

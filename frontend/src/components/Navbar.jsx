@@ -14,7 +14,9 @@ import {
   ChevronDown,
   Users,
   Code2,
-  ExternalLink
+  ExternalLink,
+  Sparkles,
+  X
 } from 'lucide-react';
 import LogoutModal from './dashboard/LogoutModal';
 
@@ -24,6 +26,24 @@ export const Navbar = () => {
   const location = useLocation();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [roleMenuOpen, setRoleMenuOpen] = useState(false);
+  const [welcomeToast, setWelcomeToast] = useState(null);
+
+  useEffect(() => {
+    const rawToast = sessionStorage.getItem('cc_show_welcome_toast');
+    if (rawToast) {
+      try {
+        const parsed = JSON.parse(rawToast);
+        setWelcomeToast(parsed);
+        sessionStorage.removeItem('cc_show_welcome_toast');
+        const timer = setTimeout(() => {
+          setWelcomeToast(null);
+        }, 4500);
+        return () => clearTimeout(timer);
+      } catch (e) {
+        sessionStorage.removeItem('cc_show_welcome_toast');
+      }
+    }
+  }, [location.pathname]);
   const menuRef = useRef(null);
 
   useEffect(() => {
@@ -201,6 +221,62 @@ export const Navbar = () => {
         onConfirm={handleConfirmLogout}
         userName={user?.fullName}
       />
+          {/* Welcome Toast Notification */}
+      {welcomeToast && (
+        <div style={{
+          position: 'fixed',
+          top: '4.5rem',
+          right: '1.5rem',
+          zIndex: 99999,
+          display: 'flex',
+          alignItems: 'center',
+          gap: '0.75rem',
+          background: '#ffffff',
+          padding: '0.85rem 1.25rem',
+          borderRadius: '16px',
+          boxShadow: '0 20px 25px -5px rgba(15, 23, 42, 0.15), 0 8px 10px -6px rgba(15, 23, 42, 0.1), 0 0 0 1px #e2e8f0',
+          animation: 'fadeIn 0.25s ease-out'
+        }}>
+          <div style={{
+            width: '38px',
+            height: '38px',
+            borderRadius: '50%',
+            background: '#ecfdf5',
+            color: '#059669',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0
+          }}>
+            <Sparkles size={20} />
+          </div>
+          <div>
+            <div style={{ fontSize: '0.9rem', fontWeight: 800, color: '#0f172a' }}>
+              Welcome, {welcomeToast.name}!
+            </div>
+            <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+              Successfully signed in as {welcomeToast.role.toLowerCase()}
+            </div>
+          </div>
+          <button 
+            onClick={() => setWelcomeToast(null)}
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: '#94a3b8',
+              cursor: 'pointer',
+              marginLeft: '0.5rem',
+              padding: '0.25rem',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}
+            title="Dismiss"
+          >
+            <X size={15} />
+          </button>
+        </div>
+      )}
     </nav>
   );
 };
