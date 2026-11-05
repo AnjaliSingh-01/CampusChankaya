@@ -62,3 +62,4 @@ public class UserResolver {
                 .orElseThrow(() -> new IllegalStateException("No active administrator found in database"));
     }
 }
+
