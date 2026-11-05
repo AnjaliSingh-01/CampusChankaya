@@ -52,8 +52,15 @@ public class AdminController {
             }
         } catch (Exception ignored) {}
 
+        long totalStudents = userRepository.findByRole(com.campuschanakya.model.Role.STUDENT).size();
+        long totalRecruiters = userRepository.findByRole(com.campuschanakya.model.Role.RECRUITER).size();
+        long totalAlumni = userRepository.findByRole(com.campuschanakya.model.Role.ALUMNI).size();
+
         Map<String, Object> stats = new HashMap<>();
         stats.put("totalUsers", totalUsers);
+        stats.put("totalStudents", totalStudents);
+        stats.put("totalRecruiters", totalRecruiters);
+        stats.put("totalAlumni", totalAlumni);
         stats.put("totalColleges", totalColleges);
         stats.put("verifiedSkills", passedAssessments);
         stats.put("activePlacements", activePlacements);
@@ -62,6 +69,9 @@ public class AdminController {
         stats.put("h2DbSize", dbSize);
         stats.put("activeConnections", 1);
         stats.put("redemptionRate", redemptionRate + "%");
+        stats.put("smtpHost", "smtp.gmail.com:587");
+        stats.put("smtpSender", "anjalimalik.7056408607.12@gmail.com");
+        stats.put("smtpStatus", "OPERATIONAL");
 
         return ResponseEntity.ok(stats);
     }

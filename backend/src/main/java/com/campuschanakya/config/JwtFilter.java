@@ -54,7 +54,7 @@ public class JwtFilter extends OncePerRequestFilter {
             userEmail = jwtUtils.extractEmail(jwt);
 
             if (userEmail != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                User user = userRepository.findByEmail(userEmail).orElse(null);
+                User user = userRepository.findByEmailIgnoreCase(userEmail.trim()).orElse(null);
 
                 if (user != null && jwtUtils.validateToken(jwt, user.getEmail())) {
                     List<SimpleGrantedAuthority> authorities = List.of(

@@ -126,4 +126,131 @@ public class EmailServiceImpl implements EmailService {
             log.warn("👉 Please verify spring.mail.username and spring.mail.password in application.properties or environment variables.");
         }
     }
+
+    @Override
+    public boolean sendTestEmail(String toEmail) {
+        log.info("Initiating test email transmission to: {}", toEmail);
+
+        if (mailSender == null || fromEmail == null || fromEmail.isBlank()) {
+            log.warn("SMTP credentials not configured for test email.");
+            return false;
+        }
+
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+
+            String senderDisplayName = (fromName != null && !fromName.isBlank()) ? fromName.trim() : "CampusChanakya";
+            helper.setFrom(new jakarta.mail.internet.InternetAddress(fromEmail.trim(), senderDisplayName, "UTF-8"));
+            helper.setReplyTo(new jakarta.mail.internet.InternetAddress(fromEmail.trim(), senderDisplayName, "UTF-8"));
+            helper.setTo(toEmail.trim());
+            helper.setSubject("CampusChanakya · SMTP Gateway Test Verification");
+
+            String htmlBody = """
+                <!DOCTYPE html>
+                <html>
+                <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #f8fafc; color: #0f172a;">
+                    <table width="100%%" border="0" cellspacing="0" cellpadding="0" style="padding: 40px 15px;">
+                        <tr>
+                            <td align="center">
+                                <table width="100%%" border="0" cellspacing="0" cellpadding="0" style="max-width: 520px; background-color: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.05);">
+                                    <tr>
+                                        <td style="padding: 30px 35px 20px 35px; border-bottom: 1px solid #f1f5f9;">
+                                            <div style="display: inline-block; background-color: #ecfdf5; color: #059669; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 9999px; text-transform: uppercase;">
+                                                System Verification 🏛️
+                                            </div>
+                                            <h1 style="font-size: 22px; font-weight: 800; color: #0f172a; margin: 16px 0 6px 0;">SMTP Email Gateway Operational</h1>
+                                            <p style="font-size: 14px; color: #64748b; margin: 0; line-height: 1.5;">
+                                                This confirms that the CampusChanakya email transmission engine is live, authenticated, and fully operational via Google SMTP TLS.
+                                            </p>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 25px 35px;">
+                                            <div style="background-color: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; padding: 18px; color: #065f46; font-size: 13px; line-height: 1.6;">
+                                                <strong>Gateway Telemetry:</strong><br/>
+                                                • Sender: %s<br/>
+                                                • Host: smtp.gmail.com (Port 587 TLS)<br/>
+                                                • Status: Authenticated &amp; Connected<br/>
+                                                • Timestamp: %s
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 20px 35px; background-color: #f8fafc; border-top: 1px solid #f1f5f9; font-size: 12px; color: #94a3b8; text-align: center;">
+                                            CampusChanakya · Placement, Verification &amp; Assessment Engine
+                                        </td>
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                    </table>
+                </body>
+                </html>
+                """.formatted(fromEmail, java.time.ZonedDateTime.now().toString());
+
+            helper.setText(htmlBody, true);
+            mailSender.send(message);
+            log.info("✅ Test email successfully delivered via SMTP to {}", toEmail);
+            return true;
+        } catch (Exception e) {
+            log.error("❌ Test email transmission failed to {}: {}", toEmail, e.getMessage());
+            return false;
+        }
+    }
+
+    @Override
+    public void sendNotificationEmail(String toEmail, String subject, String title, String messageContent) {
+        if (mailSender == null || fromEmail == null || fromEmail.isBlank()) {
+            return;
+        }
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            String senderDisplayName = (fromName != null && !fromName.isBlank()) ? fromName.trim() : "CampusChanakya";
+            helper.setFrom(new jakarta.mail.internet.InternetAddress(fromEmail.trim(), senderDisplayName, "UTF-8"));
+            helper.setTo(toEmail.trim());
+            helper.setSubject(subject);
+
+            String htmlBody = """
+                <!DOCTYPE html>
+                <html>
+                <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #f8fafc; color: #0f172a;">
+                    <table width="100%%" border="0" cellspacing="0" cellpadding="0" style="padding: 40px 15px;">
+                        <tr>
+                            <td align="center">
+                                <table width="100%%" border="0" cellspacing="0" cellpadding="0" style="max-width: 520px; background-color: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.05);">
+                                    <tr>
+                                        <td style="padding: 30px 35px 20px 35px; border-bottom: 1px solid #f1f5f9;">
+                                            <div style="display: inline-block; background-color: #ecfdf5; color: #059669; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 9999px; text-transform: uppercase;">
+                                                CampusChanakya 🏛️
+                                            </div>
+                                            <h1 style="font-size: 20px; font-weight: 800; color: #0f172a; margin: 16px 0 6px 0;">%s</h1>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 25px 35px; font-size: 14px; color: #334155; line-height: 1.6;">
+                                            %s
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 20px 35px; background-color: #f8fafc; border-top: 1px solid #f1f5f9; font-size: 12px; color: #94a3b8; text-align: center;">
+                                            CampusChanakya · Placement, Verification &amp; Assessment Engine
+                                        </td>
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                    </table>
+                </body>
+                </html>
+                """.formatted(title, messageContent);
+
+            helper.setText(htmlBody, true);
+            mailSender.send(message);
+            log.info("✅ Notification email dispatched to {}", toEmail);
+        } catch (Exception e) {
+            log.error("Failed sending notification email to {}: {}", toEmail, e.getMessage());
+        }
+    }
 }

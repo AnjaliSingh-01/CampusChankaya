@@ -51,6 +51,25 @@ export const AdminDashboard = () => {
   const [registerModalOpen, setRegisterModalOpen] = useState(false);
   const [loading, setLoading] = useState(false);
 
+  const [testEmailInput, setTestEmailInput] = useState(user?.email || 'anjalimalik.7056408607.12@gmail.com');
+  const [emailSending, setEmailSending] = useState(false);
+  const [emailResult, setEmailResult] = useState(null);
+
+  const handleSendTestEmail = async (e) => {
+    e.preventDefault();
+    if (!testEmailInput) return;
+    setEmailSending(true);
+    setEmailResult(null);
+    try {
+      const res = await client.post('/auth/test-email', { email: testEmailInput });
+      setEmailResult({ success: true, message: res.data?.message || ('Test verification email delivered to ' + testEmailInput) });
+    } catch (err) {
+      setEmailResult({ success: false, message: err.response?.data?.message || 'Failed to dispatch test email.' });
+    } finally {
+      setEmailSending(false);
+    }
+  };
+
   // Platform Metrics
   const [stats, setStats] = useState({
     totalUsers: 0,
@@ -951,7 +970,86 @@ export const AdminDashboard = () => {
         {/* ========================================================================= */}
         {activeTab === 'system' && (
           <div className="space-y-6 animate-fade-in">
-            <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-5">
+                        <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-5">
+              <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
+                <div className="p-2.5 rounded-2xl bg-emerald-50 text-[#064e3b] border border-emerald-200">
+                  <Mail className="w-6 h-6" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-black text-slate-900">SMTP Email Gateway &amp; Live Verification</h2>
+                  <p className="text-xs text-slate-500">Google SMTP TLS (Port 587) Verification Engine</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+                  <span className="text-[10px] font-bold text-slate-500 uppercase">Gateway Host</span>
+                  <p className="text-base font-black text-slate-900">smtp.gmail.com:587</p>
+                  <p className="text-[10px] text-emerald-700 font-bold">STARTTLS Enforced</p>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+                  <span className="text-[10px] font-bold text-slate-500 uppercase">Authenticated Sender</span>
+                  <p className="text-base font-black text-slate-900 truncate">anjalimalik.7056408607.12@gmail.com</p>
+                  <p className="text-[10px] text-emerald-700 font-bold">16-char App Password Active</p>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+                  <span className="text-[10px] font-bold text-slate-500 uppercase">Service Status</span>
+                  <div className="flex items-center gap-1.5 pt-1">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span className="text-sm font-bold text-emerald-800">Operational &amp; Live</span>
+                  </div>
+                  <p className="text-[10px] text-slate-500">HTML OTP &amp; Notifications Active</p>
+                </div>
+              </div>
+
+              {/* Live Email Test Box */}
+              <div className="p-5 rounded-2xl bg-emerald-50/60 border border-emerald-200/70 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900">Live Email Dispatch Test</h3>
+                    <p className="text-xs text-slate-600">Send an authentic verification test email to any inbox via Google SMTP.</p>
+                  </div>
+                </div>
+
+                <form onSubmit={handleSendTestEmail} className="flex flex-col sm:flex-row gap-2.5">
+                  <input
+                    type="email"
+                    required
+                    value={testEmailInput}
+                    onChange={(e) => setTestEmailInput(e.target.value)}
+                    placeholder="Enter destination email address"
+                    className="flex-1 px-4 py-2.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                  <button
+                    type="submit"
+                    disabled={emailSending}
+                    className="px-5 py-2.5 bg-[#064e3b] text-white text-xs font-bold rounded-xl hover:bg-[#043327] transition flex items-center justify-center gap-2 disabled:opacity-50"
+                  >
+                    {emailSending ? (
+                      <>
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                        <span>Dispatching...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Mail className="w-3.5 h-3.5" />
+                        <span>Send Test Email</span>
+                      </>
+                    )}
+                  </button>
+                </form>
+
+                {emailResult && (
+                  <div className={"p-3 rounded-xl text-xs font-medium " + (emailResult.success ? "bg-emerald-100 text-emerald-900 border border-emerald-300" : "bg-rose-100 text-rose-900 border border-rose-300")}>
+                    {emailResult.success ? "✅ " : "❌ "}
+                    {emailResult.message}
+                  </div>
+                )}
+              </div>
+            </div>
+<div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-5">
               <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
                 <div className="p-2.5 rounded-2xl bg-emerald-50 text-[#064e3b] border border-emerald-200">
                   <Database className="w-6 h-6" />

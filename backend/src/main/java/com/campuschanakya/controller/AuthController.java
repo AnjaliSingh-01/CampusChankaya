@@ -29,6 +29,7 @@ import java.util.Map;
 public class AuthController {
 
     private final AuthService authService;
+    private final com.campuschanakya.service.EmailService emailService;
 
     @PostMapping("/register")
     public ResponseEntity<AuthResponse> register(@Valid @RequestBody AuthRequest request) {
@@ -86,5 +87,28 @@ public class AuthController {
                 "success", true,
                 "message", "Password has been updated successfully. You can now log in."
         ));
+    }
+
+    @PostMapping("/test-email")
+    public ResponseEntity<Map<String, Object>> testEmail(@RequestBody Map<String, String> payload) {
+        String email = payload.get("email");
+        if (email == null || email.isBlank() || !email.contains("@")) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "success", false,
+                    "message", "Please provide a valid recipient email address."
+            ));
+        }
+        boolean sent = emailService.sendTestEmail(email.trim());
+        if (sent) {
+            return ResponseEntity.ok(Map.of(
+                    "success", true,
+                    "message", "Test verification email dispatched and delivered successfully via Google SMTP TLS to " + email
+            ));
+        } else {
+            return ResponseEntity.status(500).body(Map.of(
+                    "success", false,
+                    "message", "Failed to dispatch email. Please check SMTP configuration."
+            ));
+        }
     }
 }

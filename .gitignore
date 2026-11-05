@@ -39,3 +39,4 @@ data/
 *.mv.db
 *.trace.db
 *.log
+*.zip
